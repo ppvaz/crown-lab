@@ -1,6 +1,11 @@
 
-import type { Intent, Radians } from '../sim/types';
+import type { Intent, Radians, Vec2 } from '../sim/types';
 import { quantizeIntent } from '../sim/intent';
+
+export const normalizeInputMove = (move: Vec2): Vec2 => {
+  const mag = Math.hypot(move.x, move.y);
+  return mag > 0 ? { x: move.x / mag, y: move.y / mag } : { x: 0, y: 0 };
+};
 
 const SCREEN_DIRS = {
   up: { x: -1, y: -1 },
@@ -160,8 +165,7 @@ export class InputSource {
       move.y += d.y * Math.abs(this.touchMove.y);
     }
 
-    const mag = Math.hypot(move.x, move.y);
-    const normalized = mag > 0 ? { x: move.x / mag, y: move.y / mag } : { x: 0, y: 0 };
+    const normalized = normalizeInputMove(move);
 
     const guardHeld =
       this.keys.has('ShiftLeft') ||

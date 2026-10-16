@@ -28,7 +28,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
   [ETERNAL_SIEGE_ID]: ETERNAL_SIEGE,
 };
 
-export const LAB_DEFAULT_ENCOUNTER_ID = ETERNAL_SIEGE_ID;
+export const LAB_DEFAULT_ENCOUNTER_ID = 'court_45s';
 
 export const DEFAULT_ENCOUNTER: EncounterDef = content.defaultEncounter;
 

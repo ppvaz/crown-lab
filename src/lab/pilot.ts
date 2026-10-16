@@ -414,6 +414,12 @@ export class Pilot {
     this.rng = makeRng(seed);
   }
 
+  fork(): Pilot {
+    const copy = new Pilot();
+    Object.assign(copy, structuredClone(this));
+    return copy;
+  }
+
   intent(world: World, cfg: CombatConfig): Intent {
     const p = world.players[0];
     for (const enemy of world.enemies) {

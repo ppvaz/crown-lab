@@ -55,6 +55,7 @@ const canvasEl = makeElement('view');
 const panelEl = makeElement('panel');
 
 beforeAll(() => {
+  vi.stubGlobal('navigator', { languages: ['en'], language: 'en', maxTouchPoints: 0 });
   const g = globalThis as unknown as Record<string, unknown>;
 
   g.document = {
@@ -91,6 +92,8 @@ beforeAll(() => {
     return rafCallbacks.length;
   };
 });
+
+afterAll(() => vi.unstubAllGlobals());
 
 const frame = (dtMs: number): void => {
   clockMs += dtMs;

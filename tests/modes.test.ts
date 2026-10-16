@@ -105,7 +105,7 @@ describe('a selected mode can be read back off the dials', () => {
     const wall = modeDials(MODE_PROFILES.Muralha);
     expect(modeIdFor({ ...wall, presentationId: 'Hud_None' })).toBeNull();
     expect(modeIdFor({ ...wall, slowMoId: 'static' })).toBeNull();
-    expect(modeIdFor({ ...wall, combatId: 'Default' })).toBeNull();
+    expect(modeIdFor({ ...wall, combatId: 'Default' })).toBe('SpareCapacity');
     expect(modeIdFor({ ...wall, encounterId: 'siege_10' })).toBeNull();
   });
 

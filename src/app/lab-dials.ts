@@ -153,6 +153,7 @@ export class LabDials {
       this.presentationIndex,
     );
     this.slowMoIndex = indexOfId(this.slowMoIds, profile.slowMoId, this.slowMoIndex);
+    if (profile.seed !== undefined) this.seed = profile.seed;
   }
 
   activeModeId(): string | null {

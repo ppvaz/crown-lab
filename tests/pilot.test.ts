@@ -7,9 +7,87 @@ import { stepWorld } from '../src/sim/world';
 import { ENCOUNTERS } from '../src/lab/encounters';
 import { PILOT_SKILLS, Pilot } from '../src/lab/pilot';
 import { runPilotEncounter } from '../src/lab/pilot-run';
+import { decodeIntents } from '../src/lab/replay';
 import { bareWorld, cfg, noSlowMo } from './support/world';
 
 const STARTED_AT = '2026-07-27T09:00:00.000Z';
+
+describe('actuator restrictions preserve causal comparisons', () => {
+  const options = { encounterId: 'court_45s', seed: 1, startedAt: STARTED_AT };
+
+  it('preserves the complete control intent stream when the restriction never fires', () => {
+    const control = runPilotEncounter(options);
+    const inactive = runPilotEncounter({ ...options, withheldActions: ['powerPressed'] });
+    expect(inactive.withheldPresses).toBe(0);
+    expect(inactive.record.intents).toEqual(control.record.intents);
+    expect(inactive.record.events).toEqual(control.record.events);
+    expect(inactive.metrics).toEqual(control.metrics);
+  });
+
+  it('records and replays the applied restriction rather than the rejected proposals', () => {
+    const restricted = runPilotEncounter({ ...options, withheldActions: ['heavyPressed'] });
+    expect(restricted.withheldPresses).toBeGreaterThan(0);
+    expect(decodeIntents(restricted.record.intents).every(intent => !intent.heavyPressed)).toBe(true);
+    expect(restricted.record.meta.conditionId).toBe('actuator:heavyPressed');
+    expect(restricted.record.meta.pilot).toBeDefined();
+    expect(restricted.replayOk).toBe(true);
+    const repeated = runPilotEncounter({ ...options, withheldActions: ['heavyPressed'] });
+    expect(repeated.record.intents).toEqual(restricted.record.intents);
+  });
+});
+
+describe('neutral-input controls', () => {
+  const options = { encounterId: 'court_45s', seed: 1, startedAt: STARTED_AT };
+
+  it('keeps a zero-duration blackout byte-identical to control intents and events', () => {
+    const control = runPilotEncounter(options);
+    const zero = runPilotEncounter({ ...options,
+      inputBlackout: { everyTicks: 120, durationTicks: 0, phaseTicks: 30 } });
+    expect(zero.neutralInputTicks).toBe(0);
+    expect(zero.changedIntentTicks).toBe(0);
+    expect(zero.record.intents).toEqual(control.record.intents);
+    expect(zero.record.events).toEqual(control.record.events);
+  });
+
+  it('records neutral input throughout the stationary control and still replays', () => {
+    const result = runPilotEncounter({ ...options, noResponse: true, maxMs: 5000 });
+    const inputs = decodeIntents(result.record.intents);
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.every(input => JSON.stringify(input) === JSON.stringify(NEUTRAL_INTENT))).toBe(true);
+    expect(result.neutralInputTicks).toBe(inputs.length);
+    expect(result.changedIntentTicks).toBeGreaterThan(0);
+    expect(result.record.pathLength).toBe(0);
+    expect(result.record.meta.conditionId).toBe('no-response');
+    expect(result.replayOk).toBe(true);
+  });
+
+  it('applies the tick schedule at the declared phase, including the period wrap', () => {
+    const schedule = { everyTicks: 12, durationTicks: 3, phaseTicks: 11 };
+    const result = runPilotEncounter({ ...options, inputBlackout: schedule, maxMs: 1000 });
+    const inputs = decodeIntents(result.record.intents);
+    let scheduled = 0;
+    for (let tick = 0; tick < inputs.length; tick++) {
+      if ((tick - 11 + 12) % 12 < 3) {
+        scheduled += 1;
+        expect(inputs[tick]).toEqual(NEUTRAL_INTENT);
+      }
+    }
+    expect(result.neutralInputTicks).toBe(scheduled);
+    expect(result.changedIntentTicks).toBeGreaterThan(0);
+    expect(result.changedIntentTicks).toBeLessThanOrEqual(scheduled);
+    expect(result.replayOk).toBe(true);
+  });
+
+  it.each([
+    { everyTicks: 0, durationTicks: 0, phaseTicks: 0 },
+    { everyTicks: 12, durationTicks: 13, phaseTicks: 0 },
+    { everyTicks: 12, durationTicks: 1, phaseTicks: 12 },
+    { everyTicks: 12, durationTicks: 0.5, phaseTicks: 0 },
+    { everyTicks: 12, durationTicks: 1, phaseTicks: -1 },
+  ])('refuses invalid schedules before simulating: %j', inputBlackout => {
+    expect(() => runPilotEncounter({ ...options, inputBlackout })).toThrow('invalid input blackout');
+  });
+});
 
 const guardAt = (
   w: World,

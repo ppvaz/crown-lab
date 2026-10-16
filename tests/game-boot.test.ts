@@ -79,6 +79,7 @@ const canvas = {
 };
 
 beforeAll(() => {
+  vi.stubGlobal('navigator', { languages: ['en'], language: 'en', maxTouchPoints: 0 });
   const global = globalThis as unknown as Record<string, unknown>;
   global.document = {
     getElementById: (id: string) => (id === 'view' ? canvas : null),
@@ -110,6 +111,8 @@ beforeAll(() => {
     return frames.length;
   };
 });
+
+afterAll(() => vi.unstubAllGlobals());
 
 it('pauses the world and the audio while the page is in the background', async () => {
 

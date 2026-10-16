@@ -40,6 +40,8 @@
     "capture:models": "node scripts/capture-model-states.mjs",
     "compare:apotheosis": "node scripts/compare-apotheosis.mjs",
     "pilot": "node scripts/pilot-runs.mjs",
+    "measure:capacity": "node scripts/measure-capacity.mjs",
+    "measure:choices": "node scripts/measure-choices.mjs",
     "score:runs": "node scripts/score-runs.mjs",
     "watch:run": "node scripts/watch-run.mjs",
     "spectate": "node scripts/spectate-run.mjs",

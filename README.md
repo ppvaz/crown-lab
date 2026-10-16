@@ -6,6 +6,12 @@ It exists to falsify design hypotheses about flow, mastery, and presentation-sub
 project *Fabricating Flow State* (working game title: *The Last King* / *The Fallen Crown*).
 Success is measured by how fast it kills bad ideas, not by how finished it looks.
 
+The current design target is **earned spare capacity**: through practice, encounters that once
+demanded everything become spaces for deliberate choice and playful expression. The next study
+uses existing fights and kits. [The automated protocol](docs/SPARE-CAPACITY-PROTOCOL.md) guides
+agent iteration on mechanical proxies; human participation is optional. These measurements
+describe what the system permits, while the subjective player experience remains unmeasured.
+
 Published for reading. **All rights reserved** — see [Rights](#rights).
 
 ![The Wayfarer's Court, the route's first room, on a phone in landscape](media/first-room-mobile-landscape.webp)
@@ -36,6 +42,26 @@ npm install
 npm run dev      # http://localhost:5173
 npm run check    # typecheck + tooling + rooms + tests — must pass before anything is "done"
 ```
+
+For optional hands-on practice, open `http://localhost:5173/?mode=SpareCapacity`: the existing authored
+court, Default combat, Full presentation, no slow motion, seed 1. The protocol includes setup,
+neutral prompts and a session sheet. The siege remains available in the encounter selector.
+
+For headless evaluation, run `npm run measure:capacity`. It compares fixed pilot skills and
+action restrictions on paired development and holdout seeds, verifies replays, and writes
+`runs/capacity/latest.json`. It measures mechanical feasibility, not human feelings.
+
+`npm run measure:capacity -- --suite=reserve` adds a stationary threat control and phase-swept
+input interruptions. It records completion, damage and time costs against declared criteria
+in `runs/capacity/reserve-latest.json`.
+
+`npm run measure:choices` branches from actual melee-parry openings to compare attacks, lateral
+steps and restraint. It checks command acceptance, completion costs, distinct resource trade-offs
+and bit-level branch replay; the report is `runs/capacity/choices-latest.json`.
+
+`npm run measure:choices -- --aim-compare` compares explicit and actual host automatic facing,
+isolates the normalization/grid boundary, and reports both matched-opening choices and
+from-spawn outcomes in `runs/capacity/choices-aim-latest.json`.
 
 `npm install` also activates a pre-commit gate that requires an adversarial release review. That
 is deliberate. There is no Docker here; `npm` on the host is correct.

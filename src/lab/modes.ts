@@ -8,10 +8,25 @@ export interface ModeProfile {
   encounterId: string;
   presentationId: string;
   slowMoId: string;
+  seed?: number;
   watchFor: string;
 }
 
 export const MODE_PROFILES: Record<string, ModeProfile> = {
+  SpareCapacity: {
+    id: 'SpareCapacity',
+    name: 'Spare capacity',
+    question: 'Does reliable survival leave room for a self-chosen intention?',
+    source: 'docs/05-EXPERIMENTS.md §3, Experiment 04',
+    combatId: 'Default',
+    encounterId: 'court_45s',
+    presentationId: 'Full',
+    slowMoId: 'none',
+    seed: 1,
+    watchFor:
+      'spontaneous changes in target order, positioning or restraint after familiarization; ' +
+      'separate these from prompted alternatives, hesitation and boredom using replay and player explanation',
+  },
   Muralha: {
     id: 'Muralha',
     name: 'A Muralha',
