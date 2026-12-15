@@ -1,3 +1,4 @@
+import { siegeFinish, lanternBloom } from './siege-light-lab';
 
 import type { Arena, World } from '../sim/types';
 import type { Camera } from './iso';
@@ -93,7 +94,7 @@ const frag = (
   surfaces: readonly SurfaceDescription[],
   ambient: RGB,
   ablate: ReadonlySet<RoomAblationAxis> = new Set(),
-  features: { liquid?: boolean } = {},
+  features: { liquid?: boolean; siege?: boolean } = {},
 ): string => {
   const count = surfaces.length;
   const list = (values: readonly string[]): string => values.join(',\n  ');
@@ -291,6 +292,11 @@ void main() {
     vec3 l = d / max(dist, 0.001);
     float atten = 1.0 / (1.0 + 0.12 * dist * dist);
     vec3 hv = normalize(l + v);
+    ${features.siege ? `if (kind == 2 && n.z > 0.90) {
+      vec2 delta = vec2(d.x-d.y,d.x+d.y);
+      float reflection = exp(-abs(delta.x)*3.0 - abs(delta.y)*0.42);
+      lit += uLightCol[i] * (reflection*0.72 + 0.35*exp(-dot(d.xy,d.xy)*0.32)) * vec3(1.9,0.8,0.22);
+    }` : ''}
     lit += uLightCol[i] * atten
          * (albedo * max(dot(n, l), 0.0) + pow(max(dot(n, hv), 0.0), gloss) * spec);
   }`}
@@ -304,6 +310,7 @@ void main() {
       lit += uLightCol[i] * atten * lobe * ${LIQUID.reflect.toFixed(4)} * wet;
     }
   }`}
+  ${features.siege ? siegeFinish(surfaces.findIndex(s => s.name === 'cloister-banner-cloth')) : ''}
   outColor = vec4(pow(lit, vec3(1.0 / 2.2)), 1.0);
 }`;
 };
@@ -347,6 +354,7 @@ export interface WebglRoomOptions {
   world: () => World;
   onFailure?: (reason: string) => void;
   ablate?: readonly RoomAblationAxis[];
+  siege?: boolean;
 }
 
 export const roomShaderSources = (
@@ -354,7 +362,7 @@ export const roomShaderSources = (
   lightCount: number,
   ambient: RGB,
   ablate: ReadonlySet<RoomAblationAxis> = new Set(),
-  features: { liquid?: boolean } = {},
+  features: { liquid?: boolean; siege?: boolean } = {},
 ): { vertex: string; fragment: string } => ({
   vertex: vert(surfaces.length, lightCount),
   fragment: frag(lightCount, surfaces, ambient, ablate, features),
@@ -407,7 +415,7 @@ const buildRenderer = (
     lights.length,
     room.ambient,
     ablate,
-    { liquid: hasLiquid },
+    { liquid: hasLiquid, siege: options.siege },
   );
   let program: WebGLProgram;
   try {
@@ -649,6 +657,7 @@ const buildRenderer = (
       renderPass(cam, scale, massesRange);
       massesReady = true;
       const timeMs = roomResponse(options.world()).timeMs;
+      if (options.siege) lanternBloom(ctx, cam, lights, lampOut, timeMs);
       paintDrips(ctx, cam, timeMs);
       paintRain(ctx, cam, timeMs);
     },

@@ -1,3 +1,4 @@
+import { ETERNAL_SIEGE_ID } from '../lab/eternal-siege';
 
 import type { Arena, World } from '../sim/types';
 import { LAB_ROOM_MESHES, LAB_ROOM_PACKAGES } from '../render/asset-registry-lab';
@@ -85,6 +86,7 @@ export const webglRoomFor = (
   if (roomMsaaOff && !ablate.includes('msaa')) ablate.push('msaa');
   void createWebglRoom(source, arena, {
     world: liveWorld,
+    siege: encounterId === ETERNAL_SIEGE_ID,
     ablate,
     onFailure: (reason) => {
       console.warn(`[rooms] ${encounterId} live room not drawn: ${reason}`);

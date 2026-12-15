@@ -1,3 +1,4 @@
+import { siegeShadows } from '../render/siege-light-lab';
 
 import { NEUTRAL_INTENT, TICK_MS } from '../sim/types';
 import { hashWorld, stepWorld } from '../sim/world';
@@ -326,6 +327,7 @@ export const createLabFrame = (
         mazePortalDirection: lab.mazePortalDirection,
         groundFx: () => {
           conceptArenaGround(ctx, lab.world, cam, lab.pal);
+          if (lab.world.encounter.defId === ETERNAL_SIEGE_ID) siegeShadows(ctx, cam, lab.world);
           fx.drawGround(ctx, cam, lab.world);
         },
         ...conceptScene,

@@ -73,14 +73,18 @@ void main() {
   albedo = mix(vec3(grey), albedo, uSaturation);
 
   vec3 n = normalize(vNrm);
-  vec3 l = normalize(vec3(0.55, 0.55, 1.0));
-  float lambert = max(dot(n, l), 0.0);
-  float wrapped = lambert * 0.72 + 0.28 * max(dot(n, l) * 0.5 + 0.5, 0.0);
-  vec3 lit = albedo * (uAmbient + uKey * wrapped);
-
-  float rim = pow(1.0 - max(n.z, 0.0), 3.0) * 0.16;
-  lit += uKey * rim;
-
+  vec3 view = normalize(vec3(1.0, 1.0, 1.0));
+  vec3 key = normalize(vec3(0.08, 0.87, 1.0));
+  float diffuse = smoothstep(-0.25, 0.95, dot(n, key));
+  float edge = 1.0 - clamp(dot(n, view), 0.0, 1.0);
+  float cold = max(dot(n, normalize(vec3(0.65, -1.0, 0.46))), 0.0);
+  float gilt = smoothstep(0.05, 0.32, albedo.r - albedo.b) * smoothstep(0.05, 0.32, albedo.g);
+  float shine = pow(max(dot(n, normalize(key + view)), 0.0), 36.0);
+  vec3 blue = mix(vec3(0.65), vec3(0.32, 0.58, 1.0), uSaturation);
+  vec3 lit = max(albedo, vec3(0.0)) *
+    (uAmbient * vec3(0.62, 0.86, 1.45) + uKey * (0.04 + 1.22 * diffuse) + blue * cold * 0.38);
+  lit += uKey * shine * (0.028 + 0.55 * gilt);
+  lit += (blue * cold * 0.52 + uKey * diffuse * 0.21) * edge * edge;
   outColor = vec4(pow(lit, vec3(1.0 / 2.2)), 1.0);
 }`;
 
