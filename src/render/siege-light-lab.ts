@@ -10,13 +10,14 @@ export const siegeFinish = (cloth: number) => `
   float grain = hash(floor(vPos.xy * 64.0 + vPos.z * 47.0));
   if (s == ${cloth}) {
     float u = side > 7.9 ? min(abs(p.x), abs(p.y)) - 1.8333
-                         : abs(p.x-p.y)*0.707107 - 1.15;
+                         : abs(p.x-p.y)*0.707107 - 1.6;
     float hem = vPos.z - 1.51 - abs(u) * 0.31;
     float border = min(abs(abs(u)-0.402), abs(hem-0.09));
     float seam = 1.0-smoothstep(0.006,0.034,border);
     float weave = 0.78 + 0.22*cos(26.0*u+sin(vPos.z*4.0)*0.35);
     lit *= mix(vec3(0.68,0.019,0.072), vec3(1.25,0.93,0.37), seam)*weave;
   } else if (kind == 2 && n.z > 0.9) {
+    vec3 base = lit;
     float a = atan(p.y, p.x + 0.000001);
     float edge = min(8.5-side, (14.0-abs(p.x)-abs(p.y))*0.7071);
     float moon = 0.48+0.52*pow(abs(cos(0.58*(p.x-p.y))), 2.0);
@@ -35,6 +36,21 @@ export const siegeFinish = (cloth: number) => `
     float filigree = (1.0-smoothstep(0.0,0.038,scroll)) * step(ray,0.42);
     vec3 brass = vec3(0.55,0.29,0.068)*(0.55+0.38*moon);
     lit = mix(lit, brass, max(max(stroke*0.66,marks*0.83), max(sun*0.54,filigree*0.45)));
+    vec2 slab = floor(p / 1.35);
+    lit *= 0.82 + 0.3 * hash(slab + 11.0);
+    float along = -(p.x + p.y) * 0.707107;
+    float across = abs(p.x - p.y) * 0.707107;
+    float runner = (1.0 - smoothstep(0.6, 0.62, across))
+                 * smoothstep(3.02, 3.06, along) * (1.0 - smoothstep(7.26, 7.3, along));
+    if (runner > 0.0) {
+      float trim = step(0.45, across) * step(across, 0.53);
+      float lozenge = step(abs(fract(along * 0.8) - 0.5) * 1.25 + across, 0.3);
+      float ends = 1.0 - step(3.18, along) * step(along, 7.14);
+      float weave = 0.86 + 0.14 * cos(across * 90.0) * cos(along * 90.0);
+      vec3 cloth = mix(vec3(0.24, 0.012, 0.024), vec3(0.62, 0.36, 0.09), max(max(trim, lozenge * 0.8), ends));
+      vec3 glow = base * vec3(0.9, 0.62, 0.42);
+      lit = mix(lit, cloth * weave * (0.72 + 0.34 * moon) + glow * 0.55, runner);
+    }
   } else if (kind == 1) {
     float sideLight = 0.38+0.62*max(0.0,dot(n,normalize(vec3(0.30,0.82,0.44))));
     lit *= vec3(0.40,0.63,1.14) * sideLight * (0.30+0.7*smoothstep(0.0,0.75,vPos.z));

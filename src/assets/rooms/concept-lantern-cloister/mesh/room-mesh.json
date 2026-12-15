@@ -5,6 +5,7 @@
   0.144,
   0.232
  ],
+ "lightExposure": 1.0,
  "cameraContract": {
   "contentHash": "37a5f9b8425458f3"
  },
@@ -135,6 +136,15 @@
    "mortar": 0.02,
    "roughness": 0.78
   },
+  "cloister-glass": {
+   "kind": "glass",
+   "colour": [
+    0.3,
+    0.48,
+    0.95
+   ],
+   "strength": 2.2
+  },
   "cloister-gold": {
    "kind": "metal",
    "colour": [
@@ -182,6 +192,15 @@
    "mortar": 0.03,
    "roughness": 0.92
   },
+  "cloister-velvet": {
+   "kind": "plain",
+   "colour": [
+    0.34,
+    0.025,
+    0.05
+   ],
+   "roughness": 0.9
+  },
   "cloister-wood": {
    "kind": "plain",
    "colour": [
@@ -228,6 +247,8 @@
   "playableFloor": [
    "floor-slab",
    "floor-plane",
+   "floor-footing",
+   "floor-lip",
    "floor-inlays"
   ],
   "solidProps": [
@@ -248,14 +269,14 @@
    },
    "bounds": {
     "min": {
-     "x": -7.74,
-     "y": 4.06
+     "x": -7.839767,
+     "y": 3.960233
     },
     "max": {
-     "x": -7.06,
-     "y": 4.74
+     "x": -6.960233,
+     "y": 4.839767
     },
-    "top": 1.55
+    "top": 1.7
    }
   },
   {
@@ -267,14 +288,14 @@
    },
    "bounds": {
     "min": {
-     "x": 4.06,
-     "y": -7.74
+     "x": 3.960233,
+     "y": -7.839767
     },
     "max": {
-     "x": 4.74,
-     "y": -7.06
+     "x": 4.839767,
+     "y": -6.960233
     },
-    "top": 1.55
+    "top": 1.7
    }
   },
   {
@@ -286,14 +307,14 @@
    },
    "bounds": {
     "min": {
-     "x": 6.66,
-     "y": 6.66
+     "x": 6.560233,
+     "y": 6.560233
     },
     "max": {
-     "x": 7.34,
-     "y": 7.34
+     "x": 7.439767,
+     "y": 7.439767
     },
-    "top": 1.55
+    "top": 1.7
    }
   }
  ],

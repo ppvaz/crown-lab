@@ -80,6 +80,24 @@ describe('the baked room reads back into the runtime\'s own space', () => {
     expect(wide).toBeLessThan(reach + 2);
   });
 
+  it('glazes each of the six back bays with its own window, above the sill', () => {
+    const glass = room.surfaces.findIndex((surface) => surface.kind === 'glass');
+    expect(glass).toBeGreaterThanOrEqual(0);
+    const reach = Math.max(...(manifest.arena.vertices ?? []).map((v) => Math.max(Math.abs(v.x), Math.abs(v.y))));
+    const bays = new Set<string>();
+    for (let i = 0; i < room.srf.length; i++) {
+      if (room.srf[i] !== glass) continue;
+      const [x, y, z] = vertex(i);
+      expect(z).toBeGreaterThan(0.9);
+      const onX = Math.abs(Math.abs(x) - reach) < 0.5;
+      const onY = Math.abs(Math.abs(y) - reach) < 0.5;
+      expect(onX || onY).toBe(true);
+      const along = onX ? y : x;
+      bays.add(`${onX ? 'x' : 'y'}${Math.sign(onX ? x : y)}:${Math.floor((along + reach) / (reach * 2 / 3))}`);
+    }
+    expect(bays.size).toBe(6);
+  });
+
   it('winds every triangle to agree with the normal it was given', () => {
     let checked = 0;
     let disagreeing = 0;

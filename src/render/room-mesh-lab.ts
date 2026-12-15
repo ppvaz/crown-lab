@@ -24,7 +24,7 @@ export interface Light {
   lamp: number;
 }
 
-export type SurfaceKind = 'ashlar' | 'flagstone' | 'metal' | 'flame' | 'plain';
+export type SurfaceKind = 'ashlar' | 'flagstone' | 'metal' | 'flame' | 'plain' | 'glass';
 
 export interface SurfaceDescription {
   name?: string;
@@ -109,7 +109,7 @@ export interface LoadedRoomMesh {
 }
 
 
-const KINDS: readonly SurfaceKind[] = ['ashlar', 'flagstone', 'metal', 'flame', 'plain'];
+const KINDS: readonly SurfaceKind[] = ['ashlar', 'flagstone', 'metal', 'flame', 'plain', 'glass'];
 
 const rgb = (values: number[] | undefined, fallback: RGB): RGB =>
   values !== undefined && values.length >= 3 ? [values[0], values[1], values[2]] : fallback;

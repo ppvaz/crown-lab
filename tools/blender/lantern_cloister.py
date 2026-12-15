@@ -27,6 +27,11 @@ CHAIN_WIDTH = 0.024
 CHAIN_LINKS = 5
 
 BRAZIER_SIZE = 0.85
+WINDOW_HALF = 0.64
+WINDOW_SILL = 0.98
+FOOTING_DEPTH = 1.3
+FOOTING_SPREAD = 0.32
+CHAMFER_BANNER = 1.6
 BRAZIER_HEIGHT = 1.15
 BRAZIER_INSET = 1.1
 
@@ -53,6 +58,8 @@ DARK_METAL = (0.045, 0.034, 0.025)
 CLOTH = (0.58, 0.52, 0.40)
 FLAME = (1.0, 0.62, 0.22)
 FLAME_HOT = (1.0, 0.88, 0.38)
+VELVET = (0.34, 0.025, 0.05)
+GLASS = (0.30, 0.48, 0.95)
 
 LANTERN_ENERGY = 180.0
 TORCH_ENERGY = 280.0
@@ -115,6 +122,10 @@ def _materials():
         "cloth": crown_kit.toon_material(
             "cloister-banner-cloth", CLOTH, pattern="flat", roughness=0.94
         ),
+        "velvet": crown_kit.toon_material(
+            "cloister-velvet", VELVET, pattern="flat", roughness=0.9
+        ),
+        "glass": crown_kit.glass_material("cloister-glass", GLASS),
         "flame": crown_kit.flame_material("cloister-flame", FLAME, strength=FLAME_EMISSION),
         "flame_hot": crown_kit.flame_material(
             "cloister-flame-hot", FLAME_HOT, strength=FLAME_HOT_EMISSION, scale=7.0
@@ -154,12 +165,17 @@ def _box_part(cx, cy, sx, sy, bottom_h, top_h, mat):
     )
 
 
-def _frustum_part(cx, cy, bottom_radius, top_radius, bottom_h, top_h, mat, sides=8):
+def _frustum_part(cx, cy, bottom_radius, top_radius, bottom_h, top_h, mat, sides=8, open_top=False):
     bottom = _ngon(cx, cy, bottom_radius, sides)
     top = _ngon(cx, cy, top_radius, sides)
     verts = [(x, y, bottom_h) for x, y in bottom] + [(x, y, top_h) for x, y in top]
     faces = [[i, (i + 1) % sides, (i + 1) % sides + sides, i + sides] for i in range(sides)]
-    faces += [[i for i in reversed(range(sides))], [i + sides for i in range(sides)]]
+    faces.append([i for i in reversed(range(sides))])
+    if open_top:
+        # The inside of an open bowl: the same walls wound inward, so it shows from above.
+        faces += [[i + sides, (i + 1) % sides + sides, (i + 1) % sides, i] for i in range(sides)]
+    else:
+        faces.append([i + sides for i in range(sides)])
     return verts, faces, mat
 
 
@@ -328,6 +344,39 @@ def _arch_ring_parts(cx, cy, tangent, inward, inner_radius, spring_h, half_depth
             mats["gold"],
         )
     )
+    return parts
+
+
+def _arched(half, bottom, spring, segments=ARCH_SEGMENTS):
+    arc = [
+        (math.cos(math.pi * i / segments) * half, spring + math.sin(math.pi * i / segments) * half)
+        for i in range(segments + 1)
+    ]
+    return [(-half, bottom), (half, bottom)] + arc
+
+
+def _window_parts(cx, cy, tangent, inward, inner_radius, spring_h, half_depth, mats):
+    back = -half_depth
+    top = spring_h - 0.15
+    parts = [
+        _wall_panel_part(cx, cy, tangent, inward, _arched(inner_radius + 0.02, 0.0, spring_h),
+                         back, back + 0.10, mats["stone"]),
+        _wall_panel_part(cx, cy, tangent, inward,
+                         _arched(WINDOW_HALF + 0.14, WINDOW_SILL - 0.12, top),
+                         back + 0.10, back + 0.14, mats["coping"]),
+        _wall_panel_part(cx, cy, tangent, inward, _arched(WINDOW_HALF, WINDOW_SILL, top),
+                         back + 0.14, back + 0.15, mats["glass"]),
+        _wall_panel_part(cx, cy, tangent, inward,
+                         [(-WINDOW_HALF - 0.2, WINDOW_SILL - 0.2), (WINDOW_HALF + 0.2, WINDOW_SILL - 0.2),
+                          (WINDOW_HALF + 0.2, WINDOW_SILL - 0.1), (-WINDOW_HALF - 0.2, WINDOW_SILL - 0.1)],
+                         back + 0.10, back + 0.26, mats["gold"]),
+    ]
+    bars = [(-0.025, 0.025, WINDOW_SILL, top + WINDOW_HALF - 0.02)]
+    bars += [(-WINDOW_HALF, WINDOW_HALF, h - 0.02, h + 0.02)
+             for h in (WINDOW_SILL + (top - WINDOW_SILL) * 0.36, WINDOW_SILL + (top - WINDOW_SILL) * 0.72, top)]
+    for u0, u1, h0, h1 in bars:
+        parts.append(_wall_panel_part(cx, cy, tangent, inward, [(u0, h0), (u1, h0), (u1, h1), (u0, h1)],
+                                      back + 0.15, back + 0.17, mats["iron"]))
     return parts
 
 
@@ -517,26 +566,83 @@ def _detailed_lantern(name, cx, cy, bottom_h, top_h, chain_top_h, tangent, k, in
 def _detailed_brazier(name, cx, cy, k, into, mats):
 
     s = BRAZIER_SIZE
+    bowl = 0.80
     parts = [
-        _box_part(cx, cy, s * 0.80, s * 0.80, 0.0, 0.10, mats["stone"]),
-        _box_part(cx, cy, s * 0.62, s * 0.62, 0.10, 0.17, mats["gold"]),
-        _box_part(cx, cy, s * 0.46, s * 0.46, 0.17, 0.88, mats["iron"]),
-        _box_part(cx, cy, s * 0.58, s * 0.58, 0.88, 0.97, mats["gold"]),
-        _box_part(cx, cy, s * 0.40, s * 0.40, 0.97, 1.03, mats["iron"]),
+        _frustum_part(cx, cy, s * 0.56, s * 0.52, 0.0, 0.12, mats["stone"]),
+        _frustum_part(cx, cy, s * 0.44, s * 0.42, 0.12, 0.15, mats["gold"]),
+        _frustum_part(cx, cy, s * 0.40, s * 0.36, 0.15, 0.22, mats["coping"]),
+        _frustum_part(cx, cy, s * 0.20, s * 0.14, 0.22, bowl - 0.06, mats["iron"]),
+        _frustum_part(cx, cy, s * 0.20, s * 0.20, 0.42, 0.45, mats["gold"]),
+        _frustum_part(cx, cy, s * 0.15, s * 0.28, bowl - 0.06, bowl + 0.06, mats["iron"]),
+        _frustum_part(cx, cy, s * 0.28, s * 0.48, bowl + 0.06, bowl + 0.26, mats["iron"], open_top=True),
+        _annulus_part(cx, cy, s * 0.48, 0.035, bowl + 0.25, bowl + 0.29, mats["gold"], sides=16),
+        _frustum_part(cx, cy, s * 0.30, s * 0.26, bowl + 0.16, bowl + 0.19, mats["flame_hot"]),
     ]
-    parts += [
-        _flame_part(cx, cy, s * 0.15, 1.02, BRAZIER_HEIGHT + 0.40, mats["flame"], (0.03, -0.04)),
-        _flame_part(
-            cx,
-            cy - s * 0.03,
-            s * 0.08,
-            1.04,
-            BRAZIER_HEIGHT + 0.16,
-            mats["flame_hot"],
-            (-0.03, 0.02),
-        ),
+    tongues = [
+        (0.0, 0.0, 0.17, BRAZIER_HEIGHT + 0.55, mats["flame"], (0.03, -0.05)),
+        (0.13, 0.06, 0.10, BRAZIER_HEIGHT + 0.22, mats["flame"], (0.05, 0.02)),
+        (-0.12, 0.07, 0.10, BRAZIER_HEIGHT + 0.28, mats["flame"], (-0.05, 0.03)),
+        (0.02, -0.12, 0.09, BRAZIER_HEIGHT + 0.18, mats["flame"], (0.02, -0.04)),
+        (0.0, 0.0, 0.09, BRAZIER_HEIGHT + 0.30, mats["flame_hot"], (-0.02, 0.02)),
     ]
+    for dx, dy, r, tip, mat, lean in tongues:
+        parts.append(_flame_part(cx + dx * s, cy + dy * s, s * r, bowl + 0.18, tip, mat, lean))
     return crown_kit.multipart_mesh_from_world(name, parts, k, into)
+
+
+def _throne_parts(mx, my, tangent, inward, pier_depth, mats):
+    ux, uy = tangent
+    nx, ny = inward
+
+    def at(along, out):
+        return mx + ux * along + nx * out, my + uy * along + ny * out
+
+    face = pier_depth
+    parts = [
+        _wall_panel_part(mx, my, tangent, inward, [(-1.02, 0.42), (1.02, 0.42), (1.02, 4.02), (-1.02, 4.02)],
+                         face + 0.005, face + 0.02, mats["gold"]),
+        _wall_panel_part(mx, my, tangent, inward,
+                         [(-0.94, 0.5), (0.94, 0.5), (0.94, 3.62), (0.0, 3.94), (-0.94, 3.62)],
+                         face + 0.02, face + 0.045, mats["velvet"]),
+        _wall_panel_part(mx, my, tangent, inward, _star_points(0.0, 3.28, 0.36, 0.12, points=8),
+                         face + 0.045, face + 0.07, mats["gold"]),
+    ]
+
+    dais = face + 0.95
+    for i, (length, width, h0, h1) in enumerate(((2.5, 1.9, 0.0, 0.12),
+                                                 (2.1, 1.5, 0.12, 0.24),
+                                                 (1.7, 1.12, 0.24, 0.36))):
+        cx, cy = at(0.0, dais - 0.1 * i)
+        parts.append(_prism_part(_oriented_rect(cx, cy, ux, uy, length, width), h0, h1, mats["coping"]))
+        ex, ey = at(0.0, dais - 0.1 * i + width / 2.0)
+        parts.append(_prism_part(_oriented_rect(ex, ey, ux, uy, length + 0.02, 0.06), h1 - 0.03, h1 + 0.008,
+                                 mats["gold"]))
+
+    seat = dais - 0.32
+    sx, sy = at(0.0, seat)
+    parts += [
+        _prism_part(_oriented_rect(sx, sy, ux, uy, 0.96, 0.74), 0.36, 0.78, mats["wood"]),
+        _prism_part(_oriented_rect(sx, sy, ux, uy, 1.02, 0.80), 0.74, 0.80, mats["gold"]),
+        _prism_part(_oriented_rect(sx, sy, ux, uy, 0.84, 0.64), 0.80, 0.90, mats["velvet"]),
+    ]
+    for sign in (-1.0, 1.0):
+        ax, ay = at(0.47 * sign, seat)
+        parts += [
+            _prism_part(_oriented_rect(ax, ay, ux, uy, 0.13, 0.70), 0.80, 1.14, mats["wood"]),
+            _prism_part(_oriented_rect(ax, ay, ux, uy, 0.17, 0.74), 1.14, 1.19, mats["gold"]),
+        ]
+    bx, by = at(0.0, seat)
+    back = [(-0.5, 0.80), (0.5, 0.80), (0.5, 2.15), (0.0, 2.7), (-0.5, 2.15)]
+    cushion = [(-0.36, 0.92), (0.36, 0.92), (0.36, 2.05), (0.0, 2.44), (-0.36, 2.05)]
+    parts += [
+        _wall_panel_part(bx, by, tangent, inward, back, -0.40, -0.28, mats["wood"]),
+        _wall_panel_part(bx, by, tangent, inward, [(u * 1.08, 0.80 + (h - 0.80) * 1.03) for u, h in back],
+                         -0.42, -0.30, mats["gold"]),
+        _wall_panel_part(bx, by, tangent, inward, cushion, -0.28, -0.25, mats["velvet"]),
+        _wall_panel_part(bx, by, tangent, inward, _star_points(0.0, 2.86, 0.17, 0.06),
+                         -0.37, -0.31, mats["gold"]),
+    ]
+    return parts
 
 
 def _polygon(contract):
@@ -642,6 +748,10 @@ def _wall_run(name, a, b, wall_h, k, centre, into=None, mats=None):
             )
         )
 
+    for i in range(n):
+        cx, cy = at((i + 0.5) / n, 0.0)
+        details.extend(_window_parts(cx, cy, tangent, (nx, ny), inner_radius, spring_h, hd, mats))
+
     for i in (1, 2):
         cx, cy = at(i / n, 0.0)
         details.extend(_banner_parts(cx, cy, tangent, (nx, ny), hd, mats))
@@ -683,6 +793,13 @@ def build(contract, k):
 
     crown_kit.paint(crown_kit.prism("floor-slab", poly, -SLAB_DEPTH, -0.02, k, floor), mats["slab"])
     crown_kit.paint(crown_kit.prism("floor-plane", poly, -0.02, 0.0, k, floor), mats["floor"])
+    reach = max(max(abs(x), abs(y)) for x, y in poly)
+    spread = (reach + FOOTING_SPREAD) / reach
+    lip = (reach + 0.06) / reach
+    crown_kit.paint(crown_kit.prism("floor-footing", [(x * spread, y * spread) for x, y in poly],
+                                    -FOOTING_DEPTH, -SLAB_DEPTH, k, floor), mats["stone"])
+    crown_kit.paint(crown_kit.prism("floor-lip", [(x * lip, y * lip) for x, y in poly],
+                                    -0.12, -0.04, k, floor), mats["gold"])
 
     centre = (
         sum(p[0] for p in poly) / len(poly),
@@ -716,55 +833,15 @@ def build(contract, k):
     for sign in (-1.0, 1.0):
         corner_dress.extend(
             _banner_parts(
-                mx + chamfer_tangent[0] * 1.15 * sign,
-                my + chamfer_tangent[1] * 1.15 * sign,
+                mx + chamfer_tangent[0] * CHAMFER_BANNER * sign,
+                my + chamfer_tangent[1] * CHAMFER_BANNER * sign,
                 chamfer_tangent,
                 (cnx, cny),
                 d - 0.02,
                 mats,
             )
         )
-    corner_dress.append(
-        _wall_panel_part(
-            mx,
-            my,
-            chamfer_tangent,
-            (cnx, cny),
-            _star_points(0.0, (BANNER_TOP + BANNER_BOTTOM) / 2.0 + 0.10, 0.42, 0.145),
-            d + 0.02,
-            d + 0.07,
-            mats["gold"],
-        )
-    )
-    px = mx + cnx * (PIER_DEPTH + 0.82)
-    py = my + cny * (PIER_DEPTH + 0.82)
-    ux, uy = chamfer_tangent
-    corner_dress += [
-        _prism_part(_oriented_rect(px, py, ux, uy, 1.18, 0.74), 0.0, 0.12, mats["stone"]),
-        _prism_part(_oriented_rect(px, py, ux, uy, 0.98, 0.60), 0.12, 0.20, mats["gold"]),
-        _prism_part(_oriented_rect(px, py, ux, uy, 0.74, 0.46), 0.20, 0.76, mats["wood"]),
-        _prism_part(_oriented_rect(px, py, ux, uy, 0.86, 0.54), 0.76, 0.84, mats["gold"]),
-        _wall_panel_part(
-            px,
-            py,
-            chamfer_tangent,
-            (cnx, cny),
-            [(-0.30, 0.84), (0.30, 0.84), (0.26, 1.38), (-0.26, 1.38)],
-            -0.16,
-            0.16,
-            mats["iron"],
-        ),
-        _wall_panel_part(
-            px,
-            py,
-            chamfer_tangent,
-            (cnx, cny),
-            _star_points(0.0, 1.10, 0.16, 0.055),
-            0.16,
-            0.19,
-            mats["gold"],
-        ),
-    ]
+    corner_dress.extend(_throne_parts(mx, my, chamfer_tangent, (cnx, cny), d, mats))
     crown_kit.multipart_mesh_from_world("corner-dressing", corner_dress, k, architecture)
     spots = []
     for label, (ra, rb) in (("left", west), ("right", north)):

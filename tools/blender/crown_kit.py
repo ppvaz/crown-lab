@@ -565,6 +565,21 @@ def flame_material(name, colour, strength=14.0, scale=5.0):
     return describe(mat, "flame", colour=list(colour), strength=strength)
 
 
+def glass_material(name, colour, strength=2.2):
+
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*colour, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.2
+    bsdf.inputs["Emission Color"].default_value = (*colour, 1.0)
+    bsdf.inputs["Emission Strength"].default_value = strength
+    return describe(mat, "glass", colour=list(colour), strength=strength)
+
+
 def _boxed_image(mat, vector, path, colorspace):
     image = bpy.data.images.load(os.path.abspath(path), check_existing=True)
     image.colorspace_settings.name = colorspace

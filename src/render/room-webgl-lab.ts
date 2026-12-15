@@ -84,7 +84,7 @@ void main() {
 }`;
 
 const KIND_INDEX: Readonly<Record<string, number>> = {
-  plain: 0, ashlar: 1, flagstone: 2, metal: 3, flame: 4,
+  plain: 0, ashlar: 1, flagstone: 2, metal: 3, flame: 4, glass: 5,
 };
 
 const glslVec3 = (v: RGB): string => `vec3(${v.map((n) => n.toFixed(5)).join(', ')})`;
@@ -217,6 +217,28 @@ vec3 coursed(vec3 albedo, int s, vec3 n, vec3 p) {
  * centre sits in the middle 30% of the cell and the wavefront reaches 0.3 of a cell, so a ring can
  * never cross into a neighbour and no seam can appear along the grid it would have been cut on.
  */
+/**
+ * Stained glass lit from outside: diamond quarries in lead, mostly blue with a few crimson and
+ * gold panes, brighter toward the head of the window. It is emitted, not lit, so the lamps in the
+ * hall do not wash it out and an unlit hall still shows its windows.
+ */
+vec3 stainedGlass(vec3 n, vec3 p) {
+  vec3 a = abs(n);
+  vec2 g = vec2(a.x > a.y ? p.y : p.x, p.z);
+  vec2 q = vec2(g.x + g.y, g.x - g.y) * 5.2;
+  vec2 cell = floor(q);
+  vec2 f = fract(q);
+  float lead = 1.0 - smoothstep(0.035, 0.075, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+  float pick = hash(cell);
+  vec3 pane = pick < 0.78 ? mix(vec3(0.05, 0.10, 0.36), vec3(0.16, 0.30, 0.72), hash(cell + 3.1))
+            : pick < 0.88 ? vec3(0.52, 0.05, 0.09)
+            : pick < 0.95 ? vec3(0.78, 0.52, 0.16)
+            : vec3(0.10, 0.40, 0.46);
+  float shimmer = 0.86 + 0.14 * sin(uTime * 0.7 + pick * 6.2832);
+  float head = 0.62 + 0.38 * smoothstep(1.0, 3.4, p.z);
+  return mix(pane * shimmer * head, vec3(0.012, 0.012, 0.02), lead);
+}
+
 ${liquidEnabled ? `vec2 rainChop(vec2 p, float t) {
   float cellSize = ${WEATHER.chopCell.toFixed(4)};
   vec2 cell = floor(p / cellSize);
@@ -310,6 +332,7 @@ void main() {
       lit += uLightCol[i] * atten * lobe * ${LIQUID.reflect.toFixed(4)} * wet;
     }
   }`}
+  if (kind == 5) lit = stainedGlass(n, vPos);
   ${features.siege ? siegeFinish(surfaces.findIndex(s => s.name === 'cloister-banner-cloth')) : ''}
   outColor = vec4(pow(lit, vec3(1.0 / 2.2)), 1.0);
 }`;
