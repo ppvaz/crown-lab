@@ -27,6 +27,23 @@ export interface CastMeshSpec {
   };
 }
 
+const AUTHORED_CLIPS: Readonly<Record<BodyClipRole, readonly string[]>> = {
+  idle: ['idle'],
+  walk: ['walk'],
+  run: ['run'],
+  attackLight: ['attacklight'],
+  attackHeavy: ['attackheavy'],
+  guard: ['guard'],
+  parry: ['parry'],
+  stagger: ['stagger'],
+  step: ['step'],
+  power: ['power'],
+  roar: ['roar'],
+  dead: ['dead'],
+};
+
+const AUTHORED_PHASES: AttackPhases = { contact: 0.52, settle: 0.7 };
+
 export const heightUnits = (spec: CastMeshSpec): number => spec.heightPx / ISO_Z;
 
 export const bodyScale = (spec: CastMeshSpec, bindHeight: number): number =>
@@ -40,19 +57,17 @@ export const CAST_MESHES: Readonly<Record<CastMeshId, CastMeshSpec>> = {
     id: 'player',
     glb: '/assets-cast/king/king.cmb',
     heightPx: MESH_KING_BELL.heightPx,
-    clipNames: {
-      attackLight: ['left_slash', 'slash', 'attack'],
-      attackHeavy: ['attack'],
-      power: ['power'],
-    },
+    clipNames: AUTHORED_CLIPS,
+    attackPhases: AUTHORED_PHASES,
   },
 
   guard: {
     id: 'guard',
     glb: '/assets-cast/guard/guard.cmb',
     heightPx: 52,
-    bodyTopFraction: 0.72895,
-    clipNames: { run: ['walking'] },
+    bodyTopFraction: 0.80172,
+    clipNames: AUTHORED_CLIPS,
+    attackPhases: AUTHORED_PHASES,
   },
 
   first_blade: {

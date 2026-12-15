@@ -57,12 +57,12 @@ describe('a guessed provenance field is refused', () => {
   });
 
   it('leaves an honest unknown alone', () => {
-    expect((BODIES as any).king.prompt).toBe(
-      'none — image-to-3d used the recorded reference image',
-    );
-    expect((BODIES as any).king.prompt).not.toBe((BODIES as any).king.brief);
-    for (const [name, body] of Object.entries(BODIES) as [string, any][]) {
-      if (name === 'king') continue;
+    for (const [, body] of Object.entries(BODIES) as [string, any][]) {
+      if (body.kind === 'built') {
+        expect(body.prompt, 'a built body was never prompted').toBe('none');
+        expect(body.service).toMatch(/tools\/blender\/cast_designs\.py/);
+        continue;
+      }
       if (body.prompt === UNKNOWN) continue;
       expect.unreachable('a body has acquired a prompt — update this test with how it is known');
     }

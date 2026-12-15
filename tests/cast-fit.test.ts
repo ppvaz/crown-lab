@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { buildMeshBodyFromCmb } from '../src/render/mesh-body-lab';
 import { fitCastSkin } from '../src/render/cast-skin-lab';
 import { contactPoint } from '../src/render/fx';
+import { findCapeChain } from '../src/render/cape-lab';
 
 function fitted(name: string) {
   const file = readFileSync(resolve(__dirname, `../assets-cast/${name}/${name}.cmb`));
@@ -32,32 +33,28 @@ it.each(['king', 'first_blade', 'guard'])(
   },
 );
 
-it('keeps the guard rim and tip on the forearm, independently of the foot', () => {
-  const { vertexCount, pos, weight, joint } = fitted('guard');
-  const anchors = [
-    [0.26, 0.08, 0.19],
-    [0.12, 0.99, 0.25],
-    [0.48, 0.79, -0.03],
-    [0.17, 0.05, 0],
-  ];
-  const joints = anchors.map(([x, y, z]) => {
-    let nearest = 0,
-      distance = Infinity;
-    for (let i = 0; i < vertexCount; i++) {
-      const d = Math.hypot(pos[3 * i] - x, pos[3 * i + 1] - y, pos[3 * i + 2] - z);
-      if (d < distance) {
-        distance = d;
-        nearest = i;
-      }
+it.each([
+  ['guard', 'the shield', (x: number, y: number, _z: number) => x > 0.3 && y < 0.75],
+  ['king', 'the sword', (x: number, y: number, z: number) => x < -0.3 && y < 0.6 && z > 0.2],
+] as const)('carries %s %s on one joint at full weight, apart from the legs', (name, _, gear) => {
+  const { vertexCount, pos, joint, weight } = fitted(name);
+  const gearJoints = new Set<number>();
+  const legJoints = new Set<number>();
+  let gearVertices = 0;
+  for (let i = 0; i < vertexCount; i++) {
+    const x = pos[3 * i];
+    const y = pos[3 * i + 1];
+    if (gear(x, y, pos[3 * i + 2])) {
+      gearVertices++;
+      expect(weight[4 * i]).toBeCloseTo(1, 6);
+      gearJoints.add(joint[4 * i]);
+    } else if (Math.abs(x) < 0.25 && y < 0.45) {
+      for (let k = 0; k < 4; k++) if (weight[4 * i + k] > 0) legJoints.add(joint[4 * i + k]);
     }
-    return [joint[nearest * 4], weight[nearest * 4]];
-  });
-  expect(joints.slice(0, 3)).toEqual([
-    [14, 1],
-    [14, 1],
-    [14, 1],
-  ]);
-  expect(joints[3][0]).not.toBe(14);
+  }
+  expect(gearVertices).toBeGreaterThan(20);
+  expect(gearJoints.size).toBe(1);
+  expect(legJoints.has([...gearJoints][0])).toBe(false);
 });
 
 it('puts a contact on the incoming side and handles coinciding actors', () => {
@@ -65,4 +62,13 @@ it('puts a contact on the incoming side and handles coinciding actors', () => {
   expect(contactPoint(at, { x: 0, y: 3 }, 0.5)).toEqual({ x: 1.625, y: 3 });
   expect(contactPoint(at, at, 0.5)).toEqual(at);
   expect(contactPoint(at, { x: 2, y: 3.25 }, 1)).toEqual({ x: 2, y: 3.125 });
+});
+
+it('names the King cloak bones so the runtime sway can find them in a baked body', () => {
+  const king = fitted('king');
+  const chain = findCapeChain(king.skeleton).nodes;
+  expect(chain).toHaveLength(3);
+  for (let i = 1; i < chain.length; i++) {
+    expect(king.skeleton.parent[chain[i]]).toBe(chain[i - 1]);
+  }
 });

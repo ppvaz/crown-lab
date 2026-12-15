@@ -9,6 +9,9 @@ import {
   jointMatrices,
 } from "../src/render/mesh-pose-lab";
 
+// Hand-built bodies carry their own crowns and helms; the regalia patched the generated ones.
+const BUILT = new Set(["king", "guard"]);
+
 export async function loadActor(id) {
   const response = await fetch(`/assets-cast/${id}/${id}.cmb`);
   if (!response.ok) throw new Error(`${id} ${response.status}`);
@@ -50,11 +53,11 @@ export async function loadActor(id) {
     const matrices = new Float32Array(rig.bones.length * 16);
     mesh.frustumCulled = false;
     mesh.scale.setScalar(height / body.bindHeight);
-    mesh.position.set(x, id === "guard" ? -0.034 : 0, z);
+    mesh.position.set(x, 0, z);
     mesh.rotation.y = yaw;
     mesh.castShadow = true;
     scene.add(mesh);
-    const move = regalia(id, mesh);
+    const move = BUILT.has(id) ? () => {} : regalia(id, mesh);
     const last = new T.Vector3(),
       current = new T.Vector3();
     const headNode = 12;

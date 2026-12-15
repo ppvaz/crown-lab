@@ -1,6 +1,6 @@
 import type { MeshBody } from './mesh-body-lab';
 
-const castVertexCounts: Record<string, number> = { guard: 3036, king: 12509, first_blade: 9998 };
+const castVertexCounts: Record<string, number> = { first_blade: 9998 };
 
 export function fitCastSkin(mesh: MeshBody, id: string) {
   const { pos, joint, weight, index, vertexCount } = mesh;
@@ -33,50 +33,20 @@ export function fitCastSkin(mesh: MeshBody, id: string) {
     links[a].add(b);
     links[b].add(a);
   }
-  const shieldVertices = new Set<number>();
-  if (id === 'guard') {
-    for (const i of seams.values()) {
-      const x = pos[3 * i],
-        y = pos[3 * i + 1],
-        z = pos[3 * i + 2];
-      if (x > 0.08 && y < 1.18 && (z > 0.182 || x > 0.37 || (x > 0.29 && z > 0.106 && y > 0.47)))
-        shieldVertices.add(i);
-    }
-    for (const i of shieldVertices)
-      for (const j of links[i]) {
-        if (pos[3 * j + 1] < 0.52) shieldVertices.add(j);
-      }
-  }
   let src = new Float32Array(vertexCount * stride),
     dst = src.slice();
   const active = [];
   for (const i of seams.values()) {
     const off = i * stride;
-    if (shieldVertices.has(i)) {
-      src[off + 14] = 1;
-    } else {
-      for (let k = 4 * i; k < 4 * i + 4; k++) src[off + joint[k]] += weight[k];
-      const x = pos[3 * i],
-        y = pos[3 * i + 1],
-        z = pos[3 * i + 2];
-      if (id === 'king' && y > 0.43 && y < 1.39 && Math.abs(x) < 0.39 && z > 0.105) {
-        const pin = Math.min(1, (z - 0.105) * 12, (y - 0.43) * 5, (1.39 - y) * 6);
-        for (let k = 0; k < stride; k++) src[off + k] *= 1 - pin;
-        src[off + 9] += pin;
-      }
-      if (id === 'first_blade' && z < -0.13 && y < 1.28 && Math.abs(x) < 0.51) {
-        for (let k = 0; k < stride; k++) src[off + k] *= 0.17;
-        src[off + 9] += 0.83;
-      }
-      if (
-        id === 'guard'
-          ? x > -0.27 && y < 1.2
-          : id === 'king'
-            ? x > -0.395 && y < 1.52
-            : Math.abs(x) < 0.54 && y < 1.35
-      )
-        active.push(i);
+    for (let k = 4 * i; k < 4 * i + 4; k++) src[off + joint[k]] += weight[k];
+    const x = pos[3 * i],
+      y = pos[3 * i + 1],
+      z = pos[3 * i + 2];
+    if (z < -0.13 && y < 1.28 && Math.abs(x) < 0.51) {
+      for (let k = 0; k < stride; k++) src[off + k] *= 0.17;
+      src[off + 9] += 0.83;
     }
+    if (Math.abs(x) < 0.54 && y < 1.35) active.push(i);
   }
   dst.set(src);
   for (let pass = 0; pass < 7; pass++) {

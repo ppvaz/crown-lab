@@ -300,8 +300,10 @@ export const buildMeshBodyFromCmb = (buffer: ArrayBuffer): MeshBody => {
   };
 
   const s = head.skeleton;
+  const cape: number[] = s.cape ?? [];
   const skeleton: BodySkeleton = {
-    names: Array.from({ length: s.nodeCount }, (_, i) => `n${i}`),
+    names: Array.from({ length: s.nodeCount }, (_, i) =>
+      cape.includes(i) ? `Cape${cape.indexOf(i)}` : `n${i}`),
     parent: i32(s.parent),
     order: i32(s.order),
     restT: f32(s.restT),

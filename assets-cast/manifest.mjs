@@ -17,40 +17,36 @@ export const ROLE_ACTIONS = Object.freeze({
 export const BODIES = Object.freeze({
   king: {
     castId: 'player',
-    brief: 'A king in a white and gold cloak, crowned, carrying a greatsword.',
+    brief: 'A king in a white and gold cloak over plate, crowned, carrying a longsword.',
     briefIsRecord: false,
-    service: 'meshy.ai image-to-3d',
-    modelVersion: 'meshy-5',
-    generationId: '019ff169-7aae-7aea-8c3a-8208508a9f00',
-    prompt: 'none — image-to-3d used the recorded reference image',
-    generatedAt: '2026-08-11T12:23:22',
+    service: 'hand-built: tools/blender/cast_body.py with the design in tools/blender/cast_designs.py',
+    modelVersion: 'none',
+    generationId: 'none',
+    prompt: 'none',
+    generatedAt: '2026-12-15',
     licence: LICENCE_UNREAD,
-    kind: 'texture',
+    kind: 'built',
     clips: [],
-    clipActionIds: UNKNOWN,
-    inputImage: '.crown-private/cast-source/king-body-reference.png',
-    inputImageSha256: 'e4fec69d5d57e1c9ad2991049f6b484602e1f07f06e21e67f9911fbedfb95f44',
-    evidence: 'generation id and model version read from the Meshy task receipt at generation '
-      + 'time; generatedAt is that receipt’s UTC finish time converted to repository local time; '
-      + 'input image and its exact image-generation prompt are retained under '
-      + '.crown-private/cast-source/, and the source image SHA-256 is recorded here',
+    clipActionIds: 'none',
+    evidence: 'built from code in this repository by `node scripts/build-cast-body.mjs --body=king`; '
+      + 'clips authored by scripts/author-cast-clips.mjs; generatedAt is the date the design was written',
   },
 
   guard: {
     castId: 'guard',
-    brief: 'Crimson Sentinel — a guard in plate with a halberd and a kite shield.',
+    brief: 'Crimson sentinel in plate and tabard with a halberd and a kite shield.',
     briefIsRecord: false,
-    service: SERVICE,
-    modelVersion: UNKNOWN,
-    generationId: UNKNOWN,
-    prompt: UNKNOWN,
-    generatedAt: '2026-08-06T21:47:17',
+    service: 'hand-built: tools/blender/cast_body.py with the design in tools/blender/cast_designs.py',
+    modelVersion: 'none',
+    generationId: 'none',
+    prompt: 'none',
+    generatedAt: '2026-12-15',
     licence: LICENCE_UNREAD,
-    kind: 'texture',
+    kind: 'built',
     clips: [],
-    clipActionIds: UNKNOWN,
-    evidence: 'generatedAt derived from the MMDDHHMMSS field of the source filename recorded in '
-      + 'scripts/rig-cast-mesh.mjs; the name "Crimson Sentinel" is the generator’s, not a prompt',
+    clipActionIds: 'none',
+    evidence: 'built from code in this repository by `node scripts/build-cast-body.mjs --body=guard`; '
+      + 'clips authored by scripts/author-cast-clips.mjs; generatedAt is the date the design was written',
   },
 
   first_blade: {

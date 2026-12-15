@@ -320,11 +320,11 @@ describe('binding the pack', () => {
   it('lets a body answer a role with a gait it could actually have', () => {
     expect(bank.clip.run?.name).toBe('Running');
 
-    const guard = bindBodyClips(PACK, CAST_MESHES.guard.clipNames);
-    expect(guard.clip.run?.name).toBe('Walking');
-    expect(guard.clip.walk?.name).toBe(bank.clip.walk?.name);
-    expect(guard.clip.attackLight?.name).toBe(bank.clip.attackLight?.name);
-    expect(guard.unbound).toEqual(bank.unbound);
+    const archer = bindBodyClips(PACK, CAST_MESHES.archer.clipNames);
+    expect(archer.clip.run?.name).toBe('Walking');
+    expect(archer.clip.walk?.name).toBe(bank.clip.walk?.name);
+    expect(archer.clip.attackLight?.name).toBe(bank.clip.attackLight?.name);
+    expect(archer.unbound).toEqual(bank.unbound);
   });
 });
 
