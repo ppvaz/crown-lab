@@ -17,6 +17,17 @@ const earlier = (power) => (at) => at ** power;
 const BODIES = {
   king: {},
 
+  guard: {
+    amplitude: 0.9,
+    tempo: 0.94,
+    stance: {
+      spine: { swing: 5 },
+      kneeL: { swing: 6 },
+      kneeR: { swing: 6 },
+      armL: { spread: 6 },
+    },
+  },
+
   first_blade: {
     amplitude: 0.94,
     tempo: 1.12,

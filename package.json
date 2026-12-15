@@ -79,6 +79,7 @@
     "audio:bank": "node scripts/build-audio-bank.mjs",
     "audio:find": "node scripts/find-audio-candidates.mjs",
     "cast:rig": "node scripts/rig-cast-mesh.mjs",
+    "cast:build": "node scripts/build-cast-body.mjs",
     "cast:clips": "node scripts/author-cast-clips.mjs",
     "budget": "node scripts/budget.mjs",
     "cast:plan": "node scripts/gen-cast.mjs --plan",
