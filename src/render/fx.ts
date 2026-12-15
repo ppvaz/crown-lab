@@ -8,6 +8,8 @@ import type { ResolvedPresentation } from '../lab/presentation';
 import type { Camera } from './iso';
 import { groundEllipse, worldToScreen } from './iso';
 import { drawBlinkTrail, drawPullHooks, drawPushWave } from './power-fx';
+import { drawArc } from './lightning';
+import { drawScorch, drawSkyStrike } from './lightning-strike';
 import {
   APOTHEOSIS_OFF,
   type ApotheosisConfig,
@@ -67,7 +69,25 @@ interface Bolt {
   color: string;
   ageMs: number;
   lifeMs: number;
+  seed: number;
+  fromLiftPx: number;
+  toLiftPx: number;
+  sky: boolean;
 }
+
+interface Scorch {
+  at: Vec2;
+  color: string;
+  seed: number;
+  ageMs: number;
+  lifeMs: number;
+}
+
+const SCORCH_CAP = 24;
+const STRIKE_FLASH_MS = 110;
+const SKY_GAP_MS = 300;
+// A full-screen flash stays under three per second, whatever the damage tick rate.
+const SCREEN_FLASH_GAP_MS = 700;
 
 const mix = (a: string, b: string, t: number): string => {
   const pa = parseInt(a.slice(1), 16);
@@ -100,6 +120,11 @@ export class FxLayer {
   private sparks: Spark[] = [];
   private cones: Cone[] = [];
   private bolts: Bolt[] = [];
+  private scorches: Scorch[] = [];
+  private strikeFlashMs = 0;
+  private sinceStrikeFlashMs = Infinity;
+  private strikeFlashColor = '#ffffff';
+  private boltSeed = 1;
   private shakeMs = 0;
   private shakeAmp = 0;
   private lastStrain = 0;
@@ -148,11 +173,30 @@ export class FxLayer {
       : mix(this.pal.lightningStrained, this.pal.lightningOvercast, (t - 0.5) / 0.5);
   }
 
+  private strike(from: Vec2, to: Vec2, color: string, fromLiftPx: number, toLiftPx: number): void {
+    const seed = (this.boltSeed = (this.boltSeed * 48271) % 2147483647) / 1000;
+    const base = { from: { ...from }, to: { ...to }, color, ageMs: 0, seed, fromLiftPx, toLiftPx };
+    this.bolts.push({ ...base, lifeMs: 200, sky: false });
+    const recent = this.bolts.some((b) => b.sky && b.ageMs < SKY_GAP_MS
+      && Math.hypot(b.to.x - to.x, b.to.y - to.y) < 0.6);
+    if (!recent) this.bolts.push({ ...base, lifeMs: 460, sky: true });
+    this.scorches.push({ at: { ...to }, color, seed, ageMs: 0, lifeMs: 1600 });
+    if (this.scorches.length > SCORCH_CAP) this.scorches.shift();
+    if (this.sinceStrikeFlashMs >= SCREEN_FLASH_GAP_MS) {
+      this.strikeFlashMs = STRIKE_FLASH_MS;
+      this.sinceStrikeFlashMs = 0;
+      this.strikeFlashColor = color;
+    }
+  }
+
   reset(): void {
     this.flashes = [];
     this.sparks = [];
     this.cones = [];
     this.bolts = [];
+    this.scorches = [];
+    this.strikeFlashMs = 0;
+    this.sinceStrikeFlashMs = Infinity;
     this.shakeMs = 0;
     this.shakeAmp = 0;
   }
@@ -272,13 +316,9 @@ export class FxLayer {
             ? world.enemies.find((e) => e.id === ev.actor)
             : undefined;
           if (source?.archetype === 'chancellor' && ev.data?.attackId === 'rain_focus') {
-            this.bolts.push({
-              from: { ...source.pos },
-              to: { ...king.pos },
-              color: this.pal.lightning,
-              ageMs: 0,
-              lifeMs: 220,
-            });
+            this.strike(source.pos, king.pos, this.pal.lightning,
+              (models?.models[source.archetype]?.heightPx ?? 60) * 0.6,
+              (models?.models.player.heightPx ?? 72) * 0.5);
             this.flash(king.pos, this.pal.lightning, 1.3, 240, 'damage', king.facing);
             this.burst(king.pos, this.pal.lightning, 10);
             this.shake(6, 220);
@@ -426,13 +466,10 @@ export class FxLayer {
           if (target !== undefined) {
             const color = this.powerColor(String(ev.data?.power ?? ''), this.lastStrain, this.lastOvercast);
             if (ev.data?.power === 'lightning') {
-              this.bolts.push({
-                from: { ...king.pos },
-                to: { ...target.pos },
-                color,
-                ageMs: 0,
-                lifeMs: 220,
-              });
+              this.strike(king.pos, target.pos, color,
+                (models?.models.player.heightPx ?? 72) * 0.55,
+                (models?.models[target.archetype]?.heightPx ?? 48) * 0.5);
+              this.shake(2.2, 90);
             }
             this.flash(target.pos, color, 1.0, 200, 'power', king.facing);
             this.burst(target.pos, color, 10);
@@ -461,6 +498,10 @@ export class FxLayer {
     this.cones = this.cones.filter((c) => c.ageMs < c.lifeMs);
     for (const b of this.bolts) b.ageMs += dtMs;
     this.bolts = this.bolts.filter((b) => b.ageMs < b.lifeMs);
+    for (const s of this.scorches) s.ageMs += dtMs;
+    this.scorches = this.scorches.filter((s) => s.ageMs < s.lifeMs);
+    this.strikeFlashMs = Math.max(0, this.strikeFlashMs - dtMs);
+    this.sinceStrikeFlashMs += dtMs;
 
     this.shakeMs = Math.max(0, this.shakeMs - dtMs);
   }
@@ -476,6 +517,7 @@ export class FxLayer {
   }
 
   drawGround(ctx: CanvasRenderingContext2D, cam: Camera, world: World): void {
+    for (const s of this.scorches) drawScorch(ctx, cam, s.at, s.color, s.seed, s.ageMs / s.lifeMs);
     for (const c of this.cones) {
       const grow = Math.min(1, c.ageMs / c.sweepMs);
       const reach = c.range * (1 - (1 - grow) * (1 - grow));
@@ -568,21 +610,32 @@ export class FxLayer {
 
     for (const b of this.bolts) {
       const t = b.ageMs / b.lifeMs;
-      const from = worldToScreen(cam, b.from);
       const to = worldToScreen(cam, b.to);
-      ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = b.color;
-      ctx.lineWidth = 3 * (1 - t) + 1;
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y - 18);
-      const midX = (from.x + to.x) / 2;
-      const midY = (from.y + to.y) / 2 - 12;
-      const nudge = ((to.x - from.x) * 0.08 + (to.y - from.y) * 0.05) % 14;
-      ctx.lineTo(midX + nudge, midY - nudge * 0.6);
-      ctx.lineTo(to.x, to.y - 14);
-      ctx.stroke();
+      if (b.sky) {
+        drawSkyStrike(ctx, to, b.toLiftPx * cam.zoom, b.color, b.seed, t, cam.zoom);
+        continue;
+      }
+      const from = worldToScreen(cam, b.from);
+      drawArc(
+        ctx,
+        { x: from.x, y: from.y - b.fromLiftPx * cam.zoom },
+        { x: to.x, y: to.y - b.toLiftPx * cam.zoom },
+        b.color,
+        b.seed + Math.floor(b.ageMs / 50) * 0.37,
+        2.6 * cam.zoom,
+        1 - t * t,
+        3,
+      );
     }
-    ctx.globalAlpha = 1;
+    if (this.strikeFlashMs > 0 && this.screen > 0) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.1 * this.screen * (this.strikeFlashMs / STRIKE_FLASH_MS);
+      ctx.fillStyle = this.strikeFlashColor;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+    }
 
 
 
