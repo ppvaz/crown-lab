@@ -1,3 +1,4 @@
+import { ETERNAL_SIEGE_ID } from '../lab/eternal-siege';
 
 import type { Arena, CombatConfig, Vec2, World } from '../sim/types';
 import type { Camera } from '../render/iso';
@@ -82,7 +83,7 @@ export class LabCamera {
   target(box: Box): CameraShot {
     const { cam } = this.host;
     const world = this.host.world();
-    return actionShot(
+    const action = actionShot(
       cam,
       world,
       this.host.combat(),
@@ -91,6 +92,14 @@ export class LabCamera {
       this.margin(world.encounter.defId),
       box,
     );
+    if (world.encounter.defId !== ETERNAL_SIEGE_ID || this.host.captureShot !== null) return action;
+    const fit = Math.min(box.w / 980, box.h / 536);
+    const zoom = Math.max(fit, Math.min(action.zoom, fit * 1.12));
+    const lead = Math.min(0.38, Math.max(0, zoom / fit - 1) * 3.2);
+    return {
+      zoom,
+      focus: { x: action.focus.x * lead - 0.57, y: action.focus.y * lead - 0.57 },
+    };
   }
 
   eases(): boolean {

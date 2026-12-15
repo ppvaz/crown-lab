@@ -26,12 +26,8 @@ import { createLabCommands } from './lab-commands';
 import { createLabFrame } from './lab-frame';
 import { roomWorldSeed, seatCoopRoster, seatIdentities } from './coop-world';
 import { SLOWMO_PRESETS } from '../lab/config';
-import {
-  ENCOUNTERS,
-  
-  
-  
-} from '../lab/encounters';
+import { ENCOUNTERS } from '../lab/encounters';
+import { ETERNAL_SIEGE_ID } from '../lab/eternal-siege';
 import {
   
   Recorder,
@@ -280,6 +276,10 @@ dials.applyCapture(captureShot);
 {
   const requestedMode = captureShot === null ? modeIdFromSearch(location.search) : null;
   if (requestedMode !== null) flow.applyMode(requestedMode);
+  else if (captureShot === null && turntableSearch.get('encounter') === ETERNAL_SIEGE_ID) {
+    dials.encounterIndex = encounterIds.indexOf(ETERNAL_SIEGE_ID);
+    lab.flags.showPanel = lab.flags.showTimeline = lab.flags.showStates = false;
+  }
 }
 
 

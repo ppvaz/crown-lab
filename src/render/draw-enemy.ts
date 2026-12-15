@@ -516,7 +516,9 @@ export const drawEnemyOverhead = (
 
   const pal = opts.pal;
   const p = worldToScreen(cam, enemy.pos);
-  const top = p.y - 46 * cam.zoom - 12;
+  const mesh = __CROWN_LAB__ && opts.enemyBody?.(enemy.archetype);
+  const lift = mesh ? Math.max(74, opts.models.models[enemy.archetype]?.heightPx ?? 0) : 46;
+  const top = p.y - lift * cam.zoom - 12;
   const w = 34 * cam.zoom;
   ctx.fillStyle = pal.hudDim;
   ctx.fillRect(p.x - w / 2, top, w, 3);

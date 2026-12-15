@@ -1,3 +1,4 @@
+import { drawSiegeHud } from '../render/siege-hud-lab';
 import { siegeShadows } from '../render/siege-light-lab';
 
 import { NEUTRAL_INTENT, TICK_MS } from '../sim/types';
@@ -399,14 +400,17 @@ export const createLabFrame = (
       override: lab.vignetteOverride,
       simTimeMs: lab.world.tick * TICK_MS,
     });
+    const siegeHud = lab.world.encounter.defId === ETERNAL_SIEGE_ID &&
+      lab.replay === null && lab.pres.hud.peripheral && lab.world.outcome === 'running';
+    if (siegeHud) drawSiegeHud(ctx, kit.encounterDef(), lab.world, frame, copy.hud);
     drawHud(ctx, lab.world, {
-      waveAnnouncement: waveBanner.text(),
+      waveAnnouncement: siegeHud ? null : waveBanner.text(),
       archetypeColor: labArchetypeColor,
       localPlayer: lab.localPlayer,
       cfg: lab.combat,
       copy,
       pal: lab.pal,
-      pres: lab.pres,
+      pres: siegeHud ? { ...lab.pres, hud: { ...lab.pres.hud, peripheral: false } } : lab.pres,
       attempt: lab.attempt,
       replaying: lab.replay !== null,
       viewW: cam.width,
