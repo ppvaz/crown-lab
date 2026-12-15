@@ -1,3 +1,4 @@
+import { createActorAnimator } from './actor-animation-lab';
 import { fitCastSkin } from './cast-skin-lab';
 
 import type { CombatConfig, World } from '../sim/types';
@@ -269,16 +270,10 @@ const buildRenderer = (
   const bank: BodyClipBank = bindBodyClips(mesh.clips, spec.clipNames, mesh.clipRoles);
   const capeChain = findCapeChain(mesh.skeleton);
   const root = rootJoint(mesh.skeleton);
-  const pose = createPose(mesh.skeleton);
-  const fadeFrom = createPose(mesh.skeleton);
   const scratch: PoseScratch = createScratch(mesh.skeleton);
   const matrices = new Float32Array(jointCount * 16);
   const model = new Float32Array(16);
-
-  let fadeRemaining = 0;
-  let fadeTotal = 0;
-  let lastRole: BodyClipRole | 'override' | null = null;
-  let lastTimeMs: number | null = null;
+  const animationFor = createActorAnimator(() => createPose(mesh.skeleton));
 
   let overrideClip: number | null = null;
   let overrideAt = 0;
@@ -298,10 +293,10 @@ const buildRenderer = (
     );
   }
 
-  const setModel = (subject: MeshSubject, timeMs: number): void => {
+  const setModel = (subject: MeshSubject, timeMs: number, yaw: number): void => {
     const hover = spec.hover;
     if (hover === undefined) {
-      bodyModelMatrix(subject.pos, subject.facing, forwardFacing, scale, mesh.bindFoot, 0, model);
+      bodyModelMatrix(subject.pos, yaw, forwardFacing, scale, mesh.bindFoot, 0, model);
       return;
     }
     const phase = subject.pos.x * 1.7 + subject.pos.y * 2.3;
@@ -350,35 +345,17 @@ const buildRenderer = (
       ? drive?.clip ?? null
       : mesh.clips[overrideClip] ?? null;
     if (clip === null) return false;
-    const seconds = overrideClip === null
-      ? drive!.seconds
-      : Math.max(0, Math.min(1, overrideAt)) * clip.durationSec;
-
-
-    const dtMs = lastTimeMs === null ? 0 : Math.max(0, response.timeMs - lastTimeMs);
-    lastTimeMs = response.timeMs;
-
-    const role: BodyClipRole | 'override' = overrideClip === null ? drive!.role : 'override';
-    if (role !== lastRole) {
-      const fadeSec = overrideClip === null ? drive!.fadeSec : 0;
-      if (lastRole !== null && fadeSec > 0) {
-        fadeFrom.t.set(pose.t);
-        fadeFrom.r.set(pose.r);
-        fadeFrom.s.set(pose.s);
-        fadeTotal = fadeSec * 1000;
-        fadeRemaining = fadeTotal;
-      } else {
-        fadeRemaining = 0;
-      }
-      lastRole = role;
-    }
-    fadeRemaining = Math.max(0, fadeRemaining - dtMs);
-
+    const role = overrideClip === null ? drive!.role : 'override';
+    const motion = animationFor(subject, role, world.encounter.elapsedMs, drive?.fadeSec ?? 0);
+    const { pose, fadeFrom } = motion;
+    const seconds = overrideClip !== null
+      ? Math.max(0, Math.min(1, overrideAt)) * clip.durationSec
+      : role === 'walk' || role === 'run'
+        ? motion.phase * clip.durationSec
+        : drive!.seconds;
     samplePose(pose, mesh.skeleton, clip, seconds);
     pinRootMotion(pose, mesh.skeleton, root);
-    if (fadeRemaining > 0 && fadeTotal > 0) {
-      blendPoses(pose, fadeFrom, fadeRemaining / fadeTotal);
-    }
+    if (motion.blend > 0) blendPoses(pose, fadeFrom, motion.blend);
     driveCape(pose, capeChain, world.tick, subject.vel ?? null, subject.facing,
       options.capeSway?.() ?? 0);
     jointMatrices(matrices, mesh.skeleton, pose, scratch);
@@ -415,7 +392,7 @@ const buildRenderer = (
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(sx, sy, Math.max(0, sw), Math.max(0, sh));
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    setModel(subject, response.timeMs);
+    setModel(subject, response.timeMs, motion.yaw);
     gl.uniformMatrix4fv(uProj, false, isoProjection(cam));
     gl.uniformMatrix4fv(uModel, false, model);
     gl.uniformMatrix4fv(uJoint, false, matrices);
