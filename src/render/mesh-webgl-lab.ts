@@ -1,3 +1,4 @@
+import { fitCastSkin } from './cast-skin-lab';
 
 import type { CombatConfig, World } from '../sim/types';
 import type { Camera } from './iso';
@@ -152,6 +153,7 @@ export const createCastMeshBody = async (
 
   const mesh = await loadMeshBody(spec, (reason) => options.onFailure?.(reason));
   if (mesh === null) return null;
+  fitCastSkin(mesh, spec.id === 'player' ? 'king' : spec.id);
   if (mesh.clips.length === 0) return fail('the king mesh carries no animation clips');
   const jointCount = mesh.skeleton.jointNode.length;
   if (jointCount > MAX_JOINTS) {

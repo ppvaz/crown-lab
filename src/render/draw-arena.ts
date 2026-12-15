@@ -1,3 +1,4 @@
+import { courtInlay, sunCourt } from './sun-court';
 
 import type { World } from '../sim/types';
 import type { Palette } from './palette';
@@ -272,7 +273,7 @@ export const drawArena = (
 
   const ambience = ambienceFor(opts.rooms, world.encounter.defId);
   const mazePortalDirection = opts.mazePortalDirection ?? 'up';
-  drawRoomShell(ctx, world, cam, ambience, pal.wall, mazePortalDirection);
+  drawRoomShell(ctx, world, cam, ambience, pal.wall, mazePortalDirection, sunCourt(world.encounter.defId));
   if (__CROWN_LAB__ || isPublicRoom(world.encounter.defId)) {
     drawArenaFoundation(ctx, world, cam, pal, opts.rooms);
   }
@@ -296,7 +297,9 @@ export const drawArena = (
   ctx.closePath();
   ctx.clip();
 
-  if (opts.apotheosis.floorMaterial) {
+  if (sunCourt(world.encounter.defId)) {
+    courtInlay(ctx, cam, corners, sceneTimeMs(world));
+  } else if (opts.apotheosis.floorMaterial) {
     drawCinematicFloor(ctx, world, cam, pal, ambience, opts.apotheosis.cachedFloorDetail);
   }
 

@@ -514,7 +514,7 @@ const simulate = (dtRealMs: number): void => {
     }
     tutorialCoach.update(intents[localPlayer] ?? NEUTRAL_INTENT, world.events);
     eventFeed.absorb(world.events);
-    fx.consume(world.events, world);
+    fx.consume(world.events, world, combat, models);
     for (const event of world.events) {
       if (event.type !== 'wave_spawned') continue;
       const wave = String(event.data?.wave ?? '');

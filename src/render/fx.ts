@@ -1,5 +1,6 @@
 
-import type { EntityId, Player, SimEvent, Vec2, World } from '../sim/types';
+import type { CombatConfig, EntityId, Player, SimEvent, Vec2, World } from '../sim/types';
+import type { ModelBank } from './models';
 import type { Palette } from './palette';
 import type { ArchetypeColor } from './palette';
 import { PALETTE, publicArchetypeColor } from './palette';
@@ -14,6 +15,7 @@ import {
 import { drawCinematicImpactStars } from './apotheosis/render';
 
 interface Flash {
+  liftPx?: number;
   at: Vec2;
   color: string;
   radius: number;
@@ -38,6 +40,7 @@ type ImpactKind =
   | 'power';
 
 interface Spark {
+  liftPx: number;
   at: Vec2;
   vel: Vec2;
   color: string;
@@ -83,6 +86,14 @@ const jitter = (): number => {
   sparkSeed = (sparkSeed * 1664525 + 1013904223) >>> 0;
   return sparkSeed / 4294967296;
 };
+
+export function contactPoint(target: Vec2, source: Vec2, radius: number): Vec2 {
+  const dx = source.x - target.x;
+  const dy = source.y - target.y;
+  const distance = Math.hypot(dx, dy);
+  const fraction = distance === 0 ? 0 : Math.min(0.5, (radius * 0.75) / distance);
+  return { x: target.x + dx * fraction, y: target.y + dy * fraction };
+}
 
 export class FxLayer {
   private flashes: Flash[] = [];
@@ -146,11 +157,11 @@ export class FxLayer {
     this.shakeAmp = 0;
   }
 
-  consume(events: readonly SimEvent[], world: World): void {
+  consume(events: readonly SimEvent[], world: World, combat?: CombatConfig, models?: ModelBank): void {
     const kingOf = (actor: EntityId | undefined): Player =>
       world.players.find((player) => player.id === actor) ?? world.players[0];
     for (const ev of events) {
-      const king = kingOf('actor' in ev ? ev.actor : undefined);
+      const king = kingOf(ev.type === 'guard_success' ? ev.target : ev.actor);
       if (__CROWN_LAB__) {
         switch (ev.type) {
           case 'volley_served': {
@@ -226,14 +237,21 @@ export class FxLayer {
           break;
         }
         case 'parry_success': {
-          this.flash(king.pos, this.pal.parryFlash, 1.6, 260, 'parry', king.facing);
-          this.burst(king.pos, this.pal.parryFlash, 14);
+          const incoming = world.enemies.find((enemy) => enemy.id === ev.target);
+          const at = contactPoint(king.pos, incoming?.pos ?? king.pos, (combat?.player.radius ?? 0.45) + 0.24);
+          const lift = (models?.models.player.heightPx ?? 72) * 0.42;
+          this.flash(at, this.pal.parryFlash, 1.6, 260, 'parry', king.facing, lift);
+          this.burst(at, this.pal.parryFlash, 14, undefined, Math.PI, lift);
           this.shake(7, 240);
           break;
         }
         case 'hit_landed': {
           const target = world.enemies.find((e) => e.id === ev.target);
-          const at = target ? target.pos : king.pos;
+          const melee = ev.data?.attack === 'light' || ev.data?.attack === 'heavy';
+          const at = target && melee
+            ? contactPoint(target.pos, king.pos, combat?.enemies[target.archetype].radius ?? 0.5)
+            : target?.pos ?? king.pos;
+          const lift = target && melee ? (models?.models[target.archetype]?.heightPx ?? 57) * 0.42 : undefined;
           const heavy = ev.data?.attack === 'heavy';
           this.flash(
             at,
@@ -242,8 +260,9 @@ export class FxLayer {
             heavy ? 210 : 150,
             heavy ? 'heavy_hit' : 'light_hit',
             king.facing,
+            lift,
           );
-          this.burst(at, this.pal.hit, heavy ? 12 : 6, king.facing, heavy ? 0.9 : 0.62);
+          this.burst(at, this.pal.hit, heavy ? 12 : 6, king.facing, heavy ? 0.9 : 0.62, lift);
           this.shake(heavy ? 7 : 3.5, heavy ? 220 : 140);
           break;
         }
@@ -278,15 +297,19 @@ export class FxLayer {
           break;
         }
         case 'guard_success': {
-          this.flash(king.pos, this.pal.hudText, 1.0, 160, 'guard', king.facing);
+          const incoming = world.enemies.find((enemy) => enemy.id === ev.actor);
+          const at = contactPoint(king.pos, incoming?.pos ?? king.pos, (combat?.player.radius ?? 0.45) + 0.24);
+          this.flash(at, this.pal.hudText, 1.0, 160, 'guard', king.facing, (models?.models.player.heightPx ?? 72) * 0.42);
           this.shake(3, 120);
           break;
         }
         case 'enemy_blocked': {
           const e = world.enemies.find((x) => x.id === ev.target);
           if (e) {
-            this.flash(e.pos, this.pal.hudText, 1.1, 200, 'guard', e.facing);
-            this.burst(e.pos, this.pal.hudText, 6);
+            const at = contactPoint(e.pos, king.pos, combat?.enemies[e.archetype].radius ?? 0.5);
+            const lift = (models?.models[e.archetype]?.heightPx ?? 57) * 0.42;
+            this.flash(at, this.pal.hudText, 1.1, 200, 'guard', e.facing, lift);
+            this.burst(at, this.pal.hudText, 6, undefined, Math.PI, lift);
             this.shake(2.5, 100);
           }
           break;
@@ -538,8 +561,9 @@ export class FxLayer {
   }
 
   drawAir(ctx: CanvasRenderingContext2D, cam: Camera): void {
-    if (this.apotheosis.combatFx) {
-      drawCinematicImpactStars(ctx, cam, this.flashes);
+    if (this.flashes.length) {
+      const cues = this.apotheosis.combatFx ? this.flashes : this.flashes.filter(f => f.liftPx !== undefined);
+      if (cues.length) drawCinematicImpactStars(ctx, cam, cues);
     }
 
     for (const b of this.bolts) {
@@ -577,8 +601,9 @@ export class FxLayer {
       ctx.strokeStyle = s.color;
       ctx.lineWidth = Math.max(0.7, 2.4 * fade);
       ctx.beginPath();
-      ctx.moveTo(tail.x, tail.y);
-      ctx.lineTo(head.x, head.y);
+      const lift = s.liftPx * cam.zoom * (1 - t * t);
+      ctx.moveTo(tail.x, tail.y - lift);
+      ctx.lineTo(head.x, head.y - lift);
       ctx.stroke();
     }
     ctx.restore();
@@ -593,9 +618,11 @@ export class FxLayer {
     lifeMs: number,
     kind: ImpactKind = 'pulse',
     facing = 0,
+    liftPx?: number,
   ): void {
     if (this.screen <= 0) return;
     this.flashes.push({
+      liftPx,
       at: { ...at },
       color,
       radius,
@@ -612,6 +639,7 @@ export class FxLayer {
     count: number,
     facing?: number,
     spread = Math.PI,
+    liftPx = 0,
   ): void {
     const n = Math.round(count * this.particles);
     for (let i = 0; i < n; i++) {
@@ -622,6 +650,7 @@ export class FxLayer {
       const roll = jitter();
       const speed = 1.2 + roll * roll * 7;
       this.sparks.push({
+        liftPx,
         at: { ...at },
         vel: { x: Math.cos(a) * speed, y: Math.sin(a) * speed },
         color,

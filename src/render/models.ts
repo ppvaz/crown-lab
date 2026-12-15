@@ -386,12 +386,12 @@ export const drawModel = (
         articulation?.pivot ?? HAND,
         pose.weapon * scale,
       );
-    } else if (part === 'shield' && pose.shield !== 0) {
+    } else if (part === 'shield') {
       const articulation = def.flatArticulation?.shield;
       pt = rotateAbout(
         pt,
         articulation?.pivot ?? SHOULDER,
-        pose.shield * (articulation?.rotationScale ?? 1),
+        pose.shield * (articulation?.rotationScale ?? 1) - legSwing * 0.18,
       );
     } else if (part === 'gesture' && pose.weapon !== 0) {
       const articulation = def.flatArticulation?.gesture;
@@ -405,9 +405,11 @@ export const drawModel = (
     if (pose.lean !== 0) pt = rotateAbout(pt, [0, 0], pose.lean);
     if (roll !== 0) pt = rotateAbout(pt, [0, 0], roll);
     const viewWidth = def.viewWidthScale?.[view] ?? 1;
+    const pivotHeight = def.flatArticulation?.shield?.pivot[1] ?? SHOULDER[1];
+    const vertical = part === 'shield' ? pt[1] + pivotHeight * (pose.crouch - 1) : pt[1] * pose.crouch;
     return {
       x: p.x + (pt[0] * viewWidth + pose.shift + profileOffset) * halfW * dir,
-      y: p.y - lift - (pt[1] * pose.crouch + bobPx) * h,
+      y: p.y - lift - (vertical + bobPx) * h,
     };
   };
 
@@ -553,7 +555,7 @@ export const drawModel = (
         c.x,
         c.y,
         (shape.rx ?? 0.2) * halfW * (def.viewWidthScale?.[view] ?? 1),
-        (shape.ry ?? 0.1) * h * pose.crouch,
+        (shape.ry ?? 0.1) * h * (part === 'shield' ? 1 : pose.crouch),
         0,
         0,
         Math.PI * 2,

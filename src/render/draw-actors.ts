@@ -1,3 +1,4 @@
+import { royalHalo, sunCourt } from './sun-court';
 
 import type { Player, PowerKind, World } from '../sim/types';
 import { playerAttackDef } from '../sim/types';
@@ -281,6 +282,9 @@ export const drawPlayer = (
 
 
 
+  if (sunCourt(world.encounter.defId) && kind !== 'dead' && !guarding) {
+    royalHalo(ctx, cam, p.pos, sceneTimeMs(world));
+  }
   const hostBodyDrawn = dressing.body?.(ctx, cam, p) ?? false;
   if (hostBodyDrawn) {
     if (guarding) {

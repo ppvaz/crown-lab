@@ -16,6 +16,7 @@ export interface ApotheosisImpact {
   readonly lifeMs: number;
   readonly kind?: ApotheosisImpactKind;
   readonly facing?: number;
+  readonly liftPx?: number;
 }
 
 export type ApotheosisImpactKind =
@@ -604,7 +605,7 @@ export const drawCinematicImpactStars = (
     const t = flash.ageMs / flash.lifeMs;
     const fade = (1 - t) * (1 - t);
     const point = worldToScreen(cam, flash.at);
-    const centre = { x: point.x, y: point.y - 12 * cam.zoom };
+    const centre = { x: point.x, y: point.y - (flash.liftPx ?? 12) * cam.zoom };
     const scale =
       kind === 'parry'
         ? 1.28

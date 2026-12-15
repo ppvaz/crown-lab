@@ -45,52 +45,96 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
-        background: #08080b;
+        padding: 20px;
+        overflow: auto;
+        isolation: isolate;
+        background: radial-gradient(ellipse at 50% 24%, #543533, transparent 50%),
+          linear-gradient(#10172b, #1a1a2d 61%, #070912);
       }
       #gate[hidden] { display: none; }
+      #gate::before, #gate::after {
+        content: "";
+        position: fixed;
+        z-index: -1;
+        inset: 0;
+        pointer-events: none;
+      }
+      #gate::before {
+        background: repeating-conic-gradient(from 2deg at 50% 29%, #ffc47510 0deg .2deg, transparent .35deg 6deg);
+        mask-image: radial-gradient(ellipse at 50% 29%, black 17%, transparent 75%);
+      }
+      #gate::after {
+        background: linear-gradient(#0c1020bd, #060811);
+        clip-path: polygon(0 23%, 9% 34%, 9% 49%, 14% 49%, 14% 33%, 16% 19%, 18% 33%, 18% 51%, 24% 51%, 24% 43%, 29% 51%, 29% 68%, 71% 68%, 71% 51%, 76% 43%, 76% 51%, 82% 51%, 82% 33%, 84% 19%, 86% 33%, 86% 49%, 91% 49%, 91% 34%, 100% 23%, 100% 100%, 0 100%);
+      }
       #gate-card {
-        max-width: 34rem;
-        border: 1px solid #3a3222;
-        padding: clamp(20px, 5vw, 36px);
+        margin: auto;
+        width: min(100%, 29rem);
         text-align: center;
+        font-family: Georgia, serif;
+      }
+      #gate-card::before {
+        content: "";
+        display: block;
+        width: clamp(72px, 17vh, 160px);
+        aspect-ratio: 1;
+        margin: 0 auto clamp(20px, 5vh, 60px);
+        background: radial-gradient(circle at 50% 26%, #1f1920, #080a14 72%);
+        border-radius: 50%;
+        border: 2px solid #fff5cb;
+        outline: 1px solid #e8be7880;
+        outline-offset: 11px;
+        box-shadow: 0 0 9px 3px #ffe8a9, 0 0 38px 4px #ff9d3b, 0 0 98px 24px #e7772755;
       }
       #gate-title {
-        margin: 0 0 0.6em;
-        font-size: clamp(1.8rem, 7vw, 2.6rem);
+        margin: 0 0 0.3em;
+        font-size: clamp(2.3rem, 9vw, 5.3rem);
         font-weight: 400;
-        letter-spacing: 0.22em;
-        color: #c8a94a;
+        letter-spacing: 0.2em;
+        text-indent: 0.2em;
+        color: #ffe3a6;
+        text-shadow: 0 3px 24px #000;
       }
       #gate-note {
-        margin: 0 0 1.6em;
-        font-size: clamp(0.85rem, 3.4vw, 1rem);
-        line-height: 1.6;
-        color: #8d8779;
+        margin: 0 auto 1.6em;
+        max-width: 38ch;
+        font: 400 clamp(.86rem, 2vw, .96rem)/1.6 system-ui, sans-serif;
+        color: #cac4c3;
       }
-      #gate-note b { color: #d8d4cc; font-weight: 400; }
-      #gate-buttons { display: flex; flex-direction: column; gap: 10px; }
+      #gate-note b { color: #ffdea4; font-weight: 500; }
+      #gate-buttons { display: grid; gap: 12px; max-width: 21rem; margin: auto; }
       .gate-button {
-        /* 44px floor: this is a first-touch target on a phone and there is no second chance. */
-        min-height: 44px;
-        padding: 12px 18px;
-        border: 1px solid #4a4231;
-        background: transparent;
-        color: #d8d4cc;
-        font: inherit;
-        font-size: clamp(0.9rem, 3.6vw, 1rem);
-        letter-spacing: 0.14em;
+        min-height: 48px;
+        padding: 12px;
+        border: 1px solid #b5935c80;
+        background: #101321;
+        color: #ffe5ba;
+        font: 1rem Georgia, serif;
+        letter-spacing: 0.1em;
         cursor: pointer;
       }
       .gate-button span {
         display: block;
-        margin-top: 6px;
-        font-size: 0.72em;
-        letter-spacing: 0.04em;
-        color: #7a7568;
+        margin-top: 5px;
+        font: .78rem system-ui, sans-serif;
+        letter-spacing: normal;
+        color: #c4c0c4;
       }
-      .gate-button--primary { border-color: #c8a94a; color: #c8a94a; }
-      .gate-button:hover, .gate-button:focus-visible { background: #14120c; }
+      .gate-button--primary {
+        border-color: #ffe3a2;
+        background: linear-gradient(115deg, #c79a56, #ffe5aa, #d7a965);
+        box-shadow: inset 0 0 0 3px #171019, inset 0 0 0 4px #ffebb4;
+        color: #21160d;
+        text-transform: uppercase;
+        letter-spacing: .22em;
+      }
+      .gate-button:hover, .gate-button:focus-visible { filter: brightness(1.17); border-color: #ffe3a2; }
+      @media (max-height: 485px) {
+        #gate-card::before { display: none; }
+        #gate-title { font-size: 2rem; }
+        #gate-note { margin-bottom: .8em; }
+        #gate-buttons { gap: 6px; }
+      }
       #stage {
         position: relative;
         width: 100vw;
@@ -621,6 +665,7 @@
     </style>
   </head>
   <body>
+    <!-- Tabler Icons, MIT License. Copyright (c) 2020-2026 Paweł Kuna. See ICONS.md. -->
     <svg id="icon-defs" aria-hidden="true" focusable="false">
 
       <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5" /></symbol>

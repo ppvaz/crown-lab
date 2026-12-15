@@ -1,3 +1,4 @@
+import { courtWindows } from './sun-court';
 
 import type { Vec2, World } from '../sim/types';
 import { arenaVertices } from '../sim/arena';
@@ -632,6 +633,7 @@ export const drawRoomShell = (
   ambience: Ambience,
   wallColor: string,
   mazePortalDirection: MazePortalDirection = 'up',
+  stainedGlass = false,
 ): void => {
   const vertices = arenaVertices(world.arena);
   if (vertices.length < 3) return;
@@ -787,6 +789,9 @@ export const drawRoomShell = (
   drawFacade(ctx, cam, far, ambience, ambience.windowSpacing, floorScreen);
   drawWallCondition(ctx, cam, far, ambience);
   drawWallDisplay(ctx, cam, far, ambience);
+  if (stainedGlass && ambience.windowSpacing > 0 && cam.zoom >= WINDOW_MIN_ZOOM) {
+    courtWindows(ctx, cam, far);
+  }
   if (__CROWN_LAB__) {
     drawMazePortalFace(
       ctx,

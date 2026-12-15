@@ -350,9 +350,9 @@ export const posedVertex = (
         p = rotX(p, opts.weapon);
         p = [p[0] + hand[0], p[1] + hand[1], p[2] + hand[2]];
       }
-    } else if (part === 'shield' && opts.shield !== 0) {
+    } else if (part === 'shield' && (opts.shield !== 0 || legSwing !== 0)) {
       p = [p[0] - shoulder[0], p[1] - shoulder[1], p[2] - shoulder[2]];
-      p = rotX(p, opts.shield);
+      p = rotX(p, opts.shield - legSwing * 0.18);
       p = [p[0] + shoulder[0], p[1] + shoulder[1], p[2] + shoulder[2]];
     } else if ((part === 'legLead' || part === 'legTrail') && legSwing !== 0) {
       const swing = part === 'legLead' ? legSwing : -legSwing;
@@ -389,7 +389,8 @@ export const posedVertex = (
       p = rotX(p, opts.lean);
     }
     p = rotY(p, roll);
-    p = [p[0] * radius, p[1] * radius, ((p[2] * opts.crouch) / topZ + bob) * height];
+    const vertical = part === 'shield' ? p[2] + shoulder[2] * (opts.crouch - 1) : p[2] * opts.crouch;
+    p = [p[0] * radius, p[1] * radius, (vertical / topZ + bob) * height];
     p = rotZ(p, opts.facing - Math.PI / 2);
     return [p[0] + opts.at.x, p[1] + opts.at.y, p[2]];
   };

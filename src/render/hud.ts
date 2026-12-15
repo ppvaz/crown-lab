@@ -48,10 +48,22 @@ const bar = (
   bg: string,
   color: string,
 ): void => {
+  const filled = w * Math.max(0, Math.min(1, frac));
+  ctx.save();
+  ctx.fillStyle = '#100f18';
+  ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  ctx.strokeStyle = '#a78854';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
   ctx.fillStyle = bg;
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = color;
-  ctx.fillRect(x, y, w * Math.max(0, Math.min(1, frac)), h);
+  ctx.fillRect(x, y, filled, h);
+  ctx.fillStyle = '#ffffff50';
+  ctx.fillRect(x, y, filled, 1);
+  ctx.fillStyle = '#08061355';
+  for (let i = 1; i < 5; i++) ctx.fillRect(x + (i * w) / 5, y, 1, h);
+  ctx.restore();
   reportUiRect(id, x, y, w, h);
 };
 

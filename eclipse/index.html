@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Crown · The Eclipse Court</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #080d12;
+      color: #ffe6b2;
+      font-family: Georgia, serif;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    body:after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          ellipse at 50% 45%,
+          transparent 47%,
+          #01040a44 80%,
+          #02030999
+        ),
+        linear-gradient(transparent 80%, #02040abf);
+    }
+    header,
+    nav,
+    #loading {
+      position: fixed;
+      z-index: 2;
+      text-shadow: 0 2px 7px black;
+    }
+    header {
+      top: 5%;
+      left: 4%;
+      pointer-events: none;
+      font-size: clamp(16px, 1.7vw, 34px);
+      letter-spacing: 0.19em;
+      text-transform: uppercase;
+    }
+    small {
+      font: 10px system-ui;
+      letter-spacing: 0.48em;
+      color: #e5b877;
+      display: block;
+      margin-bottom: 8px;
+    }
+    nav {
+      display: flex;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      align-items: center;
+      gap: clamp(6px, 2vw, 40px);
+    }
+    button {
+      background: none;
+      color: #d9d6cc;
+      border: 0;
+      font: 500 clamp(9px, 1vw, 12px) system-ui;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 12px 4px;
+      cursor: pointer;
+      text-shadow: 0 1px 5px #000;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      color: #ffe1a3;
+    }
+    button[aria-pressed="true"] {
+      box-shadow: inset 0 -1px #dcae65;
+    }
+    #loading {
+      inset: 48% 0;
+      text-align: center;
+      letter-spacing: 0.22em;
+    }
+    @media (max-width: 600px) {
+      button {
+        letter-spacing: 0.09em;
+      }
+      header {
+        top: 4%;
+      }
+    }
+  </style>
+  <header><small>Crown</small>The Eclipse Court</header>
+  <div id="loading">Entering the court</div>
+  <nav aria-label="Camera">
+    <button aria-pressed="true">Court</button><button>King</button
+    ><button>First Blade</button><button>Sentinel</button>
+  </nav>
+  <script type="module" src="./court.js"></script>
+</html>
