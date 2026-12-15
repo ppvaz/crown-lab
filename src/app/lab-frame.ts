@@ -229,7 +229,7 @@ export const createLabFrame = (
             : copy.hud.bossWave,
         );
       }
-      fx.consume(lab.world.events, lab.world);
+      fx.consume(lab.world.events, lab.world, lab.combat, lab.models);
 
       spent += TICK_MS;
       if (lab.stepOnce) break;
